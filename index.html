@@ -197,7 +197,7 @@
 <label>유입 경로<select id="courseChannel"><option>인스타</option><option>카톡</option><option>블로그</option><option>유튜브</option><option>지인</option><option>기타</option></select></label>
 <label>메모<input id="courseMemo" maxlength="300"></label></div><button class="btn primary" id="courseSave">저장</button></form>
 </div><div class="card"><label>조회 월 <input id="courseMonth" type="month" onchange="loadCourseReceipts()"></label><div id="courseSummary" class="stats" aria-live="polite"></div><div id="courseBreakdown"></div><div class="tbl-wrap"><table><thead><tr><th>날짜</th><th>이름</th><th>금액</th><th>강의</th><th>유입</th><th>메모</th><th>상태</th></tr></thead><tbody id="courseRows"></tbody></table></div></div></section>
-    <div class="page" id="page-finance"><div class="card"><h2>💰 돈 관리 요약</h2><div id="financeSummary" aria-live="polite"></div></div></div>
+    <div class="page" id="page-finance"><div class="card"><h2>💰 돈 관리 요약</h2><div id="financeSummary" aria-live="polite"></div></div><div class="card" id="ownProfitCard"><h2>🛒 내 구매대행 수익</h2><button class="btn ghost" id="ownProfitRefresh" aria-label="내 구매대행 수익 새로고침" onclick="loadOwnProfit(true)">새로고침</button><div id="ownProfitBody" aria-live="polite"></div></div></div>
 
     <section class="page" id="page-usage">
       <div class="card">
@@ -1779,6 +1779,62 @@ async function voidCourseReceipt(id) {
   try { await rpc('admin_course_receipt_void',{p_id:id,p_reason:reason.trim()}); tabCache.delete('finance'); await reloadAll(false); await loadCourseReceipts(); toast('취소 완료'); }
   catch { toast('취소 실패: '+safeError()); }
 }
+const ownProfitKey = 'hicrawl.ownProfit.v1';
+let ownProfit = null, ownProfitUrls = '', ownProfitUser = '', ownProfitBusy = false, ownProfitAll = false;
+const ownProfitMonth = () => new Date(Date.now()+9*60*60*1000).toISOString().slice(0,7);
+function ownProfitChart(months) {
+  const values = months.flatMap(m=>[ownProfit.merged[m].profit,ownProfit.merged[m].sales]);
+  const low = Math.min(0,...values), high = Math.max(1,...values), width = Math.max(360,months.length*75);
+  const x = i => 35+i*(width-70)/Math.max(1,months.length-1), y = v => 215-(v-low)/(high-low)*190;
+  return `<div class="chart-legend"><span>● 순수익</span><span class="muted">┄ 매출</span></div><div class="tbl-wrap"><svg class="finance-chart" viewBox="0 0 ${width} 260" role="img" aria-label="내 구매대행 월별 순수익과 매출"><line data-zero-baseline x1="20" x2="${width-20}" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" opacity=".25"/>${['profit','sales'].map(k=>`<polyline fill="none" stroke="${k==='profit'?'#9175ce':'#8bbfae'}" stroke-width="${k==='profit'?3:2}" ${k==='sales'?'stroke-dasharray="6 4" opacity=".65"':''} points="${months.map((m,i)=>`${x(i)},${y(ownProfit.merged[m][k])}`).join(' ')}"/>`).join('')}${months.map((m,i)=>{const v=ownProfit.merged[m],tip=m+'\n매출: '+won(v.sales)+'\n순수익: '+won(v.profit);return `<g tabindex="0" data-chart-tip="${esc(tip)}"><title>${esc(tip)}</title><circle cx="${x(i)}" cy="${y(v.sales)}" r="4" fill="#8bbfae"/><circle cx="${x(i)}" cy="${y(v.profit)}" r="5" fill="#9175ce"/><text x="${x(i)}" y="245" text-anchor="middle" font-size="11" fill="currentColor">${esc(m)}</text></g>`;}).join('')}</svg></div>`;
+}
+function renderOwnProfit(message='') {
+  const box=$('ownProfitBody'), merged=ownProfit?.merged || {}, now=ownProfitMonth(), prev=ymAdd(now,-1);
+  const current=merged[now], previous=merged[prev], delta=(current?.profit||0)-(previous?.profit||0);
+  const change=current && previous ? `${delta>0?'▲':delta<0?'▼':'−'} ${won(Math.abs(delta))} (${previous.profit ? (Math.abs(delta)/Math.abs(previous.profit)*100).toFixed(1)+'%' : '비교 기준 0원'})` : '전월 비교 없음';
+  const months=Object.keys(merged).sort(), visible=ownProfitAll?months:months.slice(-12);
+  box.innerHTML=`${message?`<p class="msg err" role="status">${esc(message)}</p>`:''}${!ownProfitUrls?'<p>내 구매대행 장부(구글시트) 주소를 넣으면 월별 수익이 자동으로 나와요</p>':''}${ownProfit ? `<div class="stats">${[['이번 달 순수익',current?won(current.profit):'자료 없음'],['지난달 순수익',previous?won(previous.profit):'자료 없음'],['전월 대비 증감',change],['이번 달 매출',current?won(current.sales):'자료 없음']].map(([label,value])=>`<div class="stat"><div class="k">${esc(label)}</div><div class="v">${esc(value)}</div></div>`).join('')}</div><label><input id="ownProfitAll" type="checkbox" ${ownProfitAll?'checked':''}> 전체 기간 (기본 최근 12개월)</label>${visible.length?ownProfitChart(visible):'<p class="muted">월별 자료가 없습니다.</p>'}<details><summary>월별 상세</summary><div class="tbl-wrap"><table><thead><tr><th>월</th><th>매출</th><th>순수익</th><th>영업일수</th></tr></thead><tbody>${[...visible].reverse().map(m=>{const v=merged[m];return `<tr><td>${esc(m)}</td><td>${esc(won(v.sales))}</td><td>${esc(won(v.profit))}</td><td>${esc(String(v.days))}</td></tr>`;}).join('')}</tbody></table></div></details><small class="muted">마지막 갱신 ${esc(new Date(ownProfit.fetchedAt).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false}))} (한국시간)</small><div>${ownProfit.sheets.map(s=>`<div>${esc(`장부 ${s.index} (${s.sheet_id_suffix}): ${s.ok?'읽었습니다':'오류 · '+s.error}`)}</div>`).join('')}</div>`:''}<details id="ownProfitSettings" ${!ownProfitUrls?'open':''}><summary>${ownProfitUrls?'연결 수정':'장부 연결'}</summary><p class="muted">수강생 장부와 동일하게 구글시트를 서비스 계정 이메일에 공유해 주세요. 이메일은 앱 설정 → 연결 확인에서 확인할 수 있어요.</p><label for="ownProfitUrls">구글시트 주소 (여러 주소는 쉼표 또는 줄바꿈으로 구분)</label><textarea id="ownProfitUrls" rows="3" style="width:100%;box-sizing:border-box">${esc(ownProfitUrls)}</textarea><button class="btn" id="ownProfitSave">저장</button></details>`;
+  $('ownProfitAll')?.addEventListener('change',e=>{ownProfitAll=e.target.checked;renderOwnProfit();});
+  $('ownProfitSave').onclick=saveOwnProfit;
+}
+async function saveOwnProfit() {
+  $('ownProfitSave').disabled=true;
+  try {
+    const result=await rpc('set_my_ledger_history',{p_urls:$('ownProfitUrls').value});
+    if (!result?.ok) throw Error();
+    ownProfit=null; try { localStorage.removeItem(ownProfitKey); } catch {}
+    await loadOwnProfit(true);
+  } catch { $('ownProfitSave').disabled=false; toast('장부 연결 저장 실패: 구글시트 주소와 로그인 상태를 확인해 주세요'); }
+}
+async function loadOwnProfit(force=false) {
+  if (ownProfitBusy) return;
+  ownProfitBusy=true; $('ownProfitRefresh').disabled=true;
+  try {
+    const auth=await sb.auth.getUser(), id=auth.data?.user?.id;
+    if (!id) throw Error();
+    if (ownProfitUser!==id) { ownProfit=null;ownProfitUrls='';ownProfitUser=id; }
+    const links=await rpc('get_my_ledger_history');
+    if (!links?.ok) throw Error();
+    ownProfitUrls=links.ledger_history_urls || '';
+    if (!ownProfitUrls.trim()) { ownProfit=null;renderOwnProfit();return; }
+    if (!force) {
+      try { const cached=JSON.parse(localStorage.getItem(ownProfitKey)||'null'); if(cached?.userId===id && cached.urls===ownProfitUrls && cached.result?.merged) ownProfit=cached.result; } catch {}
+      if (ownProfit && !ownProfit.sheets.some(s=>!s.ok) && Date.now()-ownProfit.fetchedAt<30*60*1000) { renderOwnProfit();return; }
+    }
+    renderOwnProfit('장부를 불러오는 중…');
+    const {data,error}=await sb.functions.invoke('ledger-monthly',{body:{user_id:id}});
+    const sheets=(data?.sheets || []).map(s=>({index:Number(s.index)||0,sheet_id_suffix:String(s.sheet_id_suffix||'').slice(-12),ok:!!s.ok,error:s.ok?'':'공유 설정과 월별일지 탭을 확인해 주세요'}));
+    if (error || !data?.ok) { renderOwnProfit('월별 수익을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.'); if(sheets.length) { const status=document.createElement('p');status.textContent=sheets.map(s=>`장부 ${s.index} (${s.sheet_id_suffix}): ${s.ok?'읽었습니다':'오류'}`).join(' · ');$('ownProfitBody').appendChild(status); } return; }
+    const merged={}; for(const [m,v] of Object.entries(data.merged||{})) if(/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) merged[m]=Object.fromEntries(['sales','profit','days'].map(k=>[k,Number.isFinite(Number(v[k]))?Number(v[k]):0]));
+    ownProfit={merged,sheets,fetchedAt:Date.now()};
+    // Retry incomplete sheet reads instead of caching partial results for 30 minutes.
+    if(sheets.some(s=>!s.ok)) { try { localStorage.removeItem(ownProfitKey); } catch {} }
+    else try {localStorage.setItem(ownProfitKey,JSON.stringify({userId:id,urls:ownProfitUrls,result:ownProfit}));} catch {}
+    renderOwnProfit(sheets.some(s=>!s.ok)?'일부 장부 읽기에 실패했습니다. 공유 설정을 확인한 후 새로고침해 주세요.':'');
+  } catch { renderOwnProfit('내 구매대행 수익을 불러오지 못했습니다. 로그인과 연결 상태를 확인해 주세요.'); }
+  finally {ownProfitBusy=false;$('ownProfitRefresh').disabled=false;}
+}
+
 function financeChart(data) {
   const months = [...new Set((data.monthly || []).map(r=>r.month))].sort();
   const streams = ['rebate','fee','asep','course'], colors = ['#b5a1ef','#8cd4b5','#f4bd88','#edb5d2'], labels = ['리베이트','프로그램비','에이셉','강의'];
@@ -2484,7 +2540,7 @@ document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("cli
   if (b.dataset.page === "usage") cachedTab("usage", loadUsage).catch(() => {});
   if (b.dataset.page === "tax-invoices") loadTaxInvoices();
   if (b.dataset.page === "course-receipts") loadCourseReceipts();
-  if (b.dataset.page === "finance") cachedTab("finance", () => loadFinanceSummary());
+  if (b.dataset.page === "finance") { cachedTab("finance", () => loadFinanceSummary()); loadOwnProfit(); }
   if (b.dataset.page === "payments") cachedTab("payments", () => loadPayments()).catch((e) => toast(safeError()));
   if (b.dataset.page === "rebate") cachedTab("rebate", () => loadRebate()).catch((e) => toast("리베이트 불러오기 실패: " + safeError()));
   if (b.dataset.page === "live-sales") loadLiveLinks().catch(() => toast(safeError()));
