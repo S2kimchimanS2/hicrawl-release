@@ -197,7 +197,9 @@
 <label>유입 경로<select id="courseChannel"><option>인스타</option><option>카톡</option><option>블로그</option><option>유튜브</option><option>지인</option><option>기타</option></select></label>
 <label>메모<input id="courseMemo" maxlength="300"></label></div><button class="btn primary" id="courseSave">저장</button></form>
 </div><div class="card"><label>조회 월 <input id="courseMonth" type="month" onchange="loadCourseReceipts()"></label><div id="courseSummary" class="stats" aria-live="polite"></div><div id="courseBreakdown"></div><div class="tbl-wrap"><table><thead><tr><th>날짜</th><th>이름</th><th>금액</th><th>강의</th><th>유입</th><th>메모</th><th>상태</th></tr></thead><tbody id="courseRows"></tbody></table></div></div></section>
-    <div class="page" id="page-finance"><div class="card"><h2>💰 돈 관리 요약</h2><div id="financeSummary" aria-live="polite"></div></div><div class="card" id="ownProfitCard"><h2>🛒 내 구매대행 수익</h2><button class="btn ghost" id="ownProfitRefresh" aria-label="내 구매대행 수익 새로고침" onclick="loadOwnProfit(true)">새로고침</button><div id="ownProfitBody" aria-live="polite"></div></div></div>
+    <div class="page" id="page-finance"><div class="card"><h2>💰 돈 관리 요약</h2><div id="financeSummary" aria-live="polite"></div></div><div class="card" id="asepXlCard"><h2>📤 에이셉 정산 엑셀 반영 <small class="muted">— 엑셀을 올리면 월별로 합쳐 이미 기록된 금액과 비교하고, 모자란 만큼만 추가합니다 (중복 없음 · 9·10월 잠금)</small></h2>
+<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><input type="file" id="asepXlFile" accept=".xlsx,.xls,.csv" aria-label="에이셉 정산 엑셀 파일"><label>금액 열이 없을 때 건당 <input type="number" id="asepXlUnit" value="600" min="1" style="width:80px" aria-label="건당 금액">원</label></div>
+<div id="asepXlMsg" class="muted" aria-live="polite">날짜 열(정산일·출고일·주문일 등)과 금액 열(리베이트·수수료·지급액 등)을 자동으로 찾습니다. 금액 열이 없으면 건수 × 건당 금액으로 계산합니다.</div><div id="asepXlPreview"></div></div><div class="card" id="ownProfitCard"><h2>🛒 내 구매대행 수익</h2><button class="btn ghost" id="ownProfitRefresh" aria-label="내 구매대행 수익 새로고침" onclick="loadOwnProfit(true)">새로고침</button><div id="ownProfitBody" aria-live="polite"></div></div></div>
 
     <section class="page" id="page-usage">
       <div class="card">
@@ -1856,6 +1858,108 @@ function financeChange(data,month,total) {
   const change = Number((total-previous)*1000n/previous)/10;
   return `<small class="tag ${change>0?'ok':change<0?'err':'muted'}">${change>0?'▲':change<0?'▼':'−'} ${Math.abs(change).toFixed(1)}%</small>`;
 }
+// ── 에이셉 정산 엑셀 → 월별 합계 → admin_asep_receipt_add (서버 변경 없음) ──
+const ASEP_DATE_KEYS = ["정산일","지급일","적립일","입금일","출고일","발송일","주문일","결제일","신청일","정산월","지급월","일자","날짜","기간","월","date"];
+const ASEP_AMOUNT_KEYS = ["리베이트","레퍼럴","페이백","추천수수료","수수료","적립금","적립","실지급","지급액","지급금액","정산금액","정산액","금액","amount"];
+const ASEP_COUNT_KEYS = ["건수","수량","count"];
+let asepXl = null;
+const asepNorm = (v) => String(v ?? "").replace(/\s+/g, "").toLowerCase();
+function asepPick(cells, keys, skip = []) {
+  for (const k of keys) { const i = cells.findIndex((c, j) => c && c.includes(k) && !skip.includes(j)); if (i >= 0) return i; }
+  return -1;
+}
+function asepYm(v) {
+  if (v instanceof Date && !isNaN(v)) return `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, "0")}`;
+  if (typeof v === "number" && v > 30000 && v < 80000) { const d = new Date(Math.round((v - 25569) * 86400000)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`; }
+  const s = String(v ?? "").trim();
+  let m = s.match(/(20\d{2})\s*[.\-\/년]\s*(\d{1,2})/) || s.match(/^(20\d{2})(\d{2})(\d{2})?$/);
+  if (m && +m[2] >= 1 && +m[2] <= 12) return `${m[1]}-${String(+m[2]).padStart(2, "0")}`;
+  return null;
+}
+const asepNum = (v) => typeof v === "number" ? v : Number(String(v ?? "").replace(/[^0-9.\-]/g, "")) || 0;
+function asepAnalyze(rows, unit) {
+  rows = rows.filter((r) => r.some((c) => String(c ?? "").trim() !== ""));
+  let hi = -1, cells = [];
+  for (let i = 0; i < Math.min(20, rows.length); i++) {
+    const c = rows[i].map(asepNorm);
+    if (asepPick(c, ASEP_DATE_KEYS) >= 0) { hi = i; cells = c; if (asepPick(c, ASEP_AMOUNT_KEYS, [asepPick(c, ASEP_DATE_KEYS)]) >= 0) break; }
+  }
+  if (hi < 0) throw Error("날짜 열을 찾지 못했습니다. 첫 줄: " + (rows[0] || []).filter(Boolean).slice(0, 12).join(" | "));
+  const di = asepPick(cells, ASEP_DATE_KEYS), ai = asepPick(cells, ASEP_AMOUNT_KEYS, [di]), ci = asepPick(cells, ASEP_COUNT_KEYS, [di, ai]);
+  if (ai < 0 && !(unit > 0)) throw Error("금액 열이 없어 건당 금액이 필요합니다");
+  const months = {}; let used = 0, skipped = 0;
+  for (const r of rows.slice(hi + 1)) {
+    if (r.slice(0, 4).some((c) => /(합\s*계|소\s*계|총\s*계|total)/i.test(String(c ?? "")))) continue;
+    const ym = asepYm(r[di]), n = ci >= 0 ? Math.max(0, Math.round(asepNum(r[ci]))) || 1 : 1;
+    const amt = ai >= 0 ? asepNum(r[ai]) : n * unit;
+    if (!ym || !(amt > 0)) { skipped++; continue; }
+    const m = months[ym] ||= { amount: 0, count: 0 };
+    m.amount += amt; m.count += n; used++;
+  }
+  if (!used) throw Error("반영할 금액이 있는 줄이 없습니다");
+  for (const m of Object.values(months)) m.amount = Math.round(m.amount);
+  const head = rows[hi];
+  return { months, used, skipped, dateCol: String(head[di]), amountCol: ai >= 0 ? String(head[ai]) : null, unit: ai >= 0 ? null : unit };
+}
+// 9·10월은 누락분을 따로 받아 직접 반영해 둔 달이라 엑셀로 절대 바꾸지 않음
+const ASEP_LOCKED_MONTHS = ["2026-09", "2026-10"];
+async function asepExisting() {
+  const fin = await rpc("admin_finance_summary"), out = {};
+  for (const r of fin.monthly || []) if (r.stream === "asep") out[r.month] = Number(r.amount) || 0;
+  return out;
+}
+// 중복 방지: 같은 달의 기존 기록 합계를 빼고 모자란 만큼만 추가 (겹치는 금액은 다시 더하지 않음)
+function asepPlan(months, existing) {
+  return Object.keys(months).sort().map((m) => {
+    const x = months[m].amount, e = existing[m] || 0;
+    if (ASEP_LOCKED_MONTHS.includes(m)) return { m, x, e, add: 0, why: "잠금(직접 반영한 달)" };
+    if (x > e) return { m, x, e, add: x - e, why: e ? "부족분만 추가" : "새로 추가" };
+    return { m, x, e, add: 0, why: x === e ? "이미 같음" : "기존이 더 큼 — 건드리지 않음" };
+  });
+}
+async function asepXlRead() {
+  const f = $("asepXlFile").files[0]; if (!f) return;
+  $("asepXlMsg").textContent = "읽는 중…"; $("asepXlPreview").innerHTML = "";
+  try {
+    const wb = XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true, codepage: 949 });
+    let res = null, err = null;
+    for (const n of wb.SheetNames) {
+      try { res = asepAnalyze(XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: "" }), Number($("asepXlUnit").value)); res.sheet = n; break; }
+      catch (e) { err = err || e; }
+    }
+    if (!res) throw err || Error("빈 엑셀입니다");
+    const plan = asepPlan(res.months, await asepExisting());
+    asepXl = { ...res, file: f.name };
+    const total = plan.reduce((a, r) => a + r.add, 0);
+    $("asepXlMsg").textContent = `시트 '${res.sheet}' · ${res.used}줄 읽음${res.skipped ? ` · ${res.skipped}줄 건너뜀(날짜/금액 없음)` : ""} · 날짜='${res.dateCol}' · ` + (res.amountCol ? `금액='${res.amountCol}'` : `금액 열 없음 → 건수 × ${num(res.unit)}원`);
+    $("asepXlPreview").innerHTML = `<div class="tbl-wrap"><table id="asepXlTable"><thead><tr><th>월</th><th class="num">건수</th><th class="num">엑셀 합계</th><th class="num">이미 기록됨</th><th class="num">추가할 금액</th><th>처리</th></tr></thead><tbody>${plan.map((r) => `<tr><td>${esc(r.m)}</td><td class="num">${num(res.months[r.m].count)}</td><td class="num">${won(r.x)}</td><td class="num">${r.e ? won(r.e) : "-"}</td><td class="num"><b>${r.add ? won(r.add) : "-"}</b></td><td><span class="tag ${r.add ? "ok" : "muted"}">${esc(r.why)}</span></td></tr>`).join("")}</tbody></table></div><p class="muted">같은 달에 이미 들어간 금액은 빼고 <b>모자란 만큼만</b> 추가합니다. 같은 엑셀을 다시 올려도 두 번 더해지지 않습니다. 2026-09·10월은 잠금입니다.</p>${total ? `<button class="btn" id="asepXlApply">추가분 ${won(total)} 반영</button>` : `<p class="tag muted">추가할 금액이 없습니다</p>`}`;
+    if (total) $("asepXlApply").onclick = asepXlApply;
+  } catch (e) { asepXl = null; $("asepXlMsg").textContent = "❌ " + (e.message || "엑셀을 읽지 못했습니다"); }
+}
+async function asepXlApply() {
+  if (!asepXl) return;
+  $("asepXlApply").disabled = true;
+  const done = [];
+  try {
+    // 누르기 직전 서버 값으로 다시 계산 (다른 창/두 번 클릭으로 겹치지 않게)
+    const plan = asepPlan(asepXl.months, await asepExisting()).filter((r) => r.add > 0);
+    if (!plan.length) { toast("이미 모두 반영돼 있습니다"); $("asepXlPreview").innerHTML = ""; return; }
+    if (!confirm(plan.map((r) => `${r.m}: +${won(r.add)} (기존 ${won(r.e)} → ${won(r.x)})`).join("\n") + "\n\n반영할까요?")) { $("asepXlApply").disabled = false; return; }
+    for (const r of plan) {
+      await rpc("admin_asep_receipt_add", { p_received_on: r.m + "-01", p_amount: r.add, p_memo: `에이셉 엑셀 ${asepXl.file} · ${asepXl.months[r.m].count}건 · 기존 ${r.e}원 → ${r.x}원 맞춤` });
+      done.push(r);
+    }
+    toast(`에이셉 ${done.length}개월 반영됨`);
+    $("asepXlMsg").textContent = `✅ 반영 완료: ${done.map((r) => `${r.m} +${won(r.add)}`).join(" · ")}`;
+    $("asepXlPreview").innerHTML = ""; $("asepXlFile").value = ""; asepXl = null;
+  } catch (e) {
+    toast("반영 실패: " + safeError());
+    $("asepXlMsg").textContent = `❌ 반영 실패 — ${done.length ? `${done.map((r) => r.m).join(", ")}는 들어갔습니다. 같은 파일을 다시 올리면 남은 달만 추가됩니다.` : "아무것도 들어가지 않았습니다."}`;
+    if ($("asepXlApply")) $("asepXlApply").disabled = false;
+  }
+  await loadFinanceSummary();
+}
+document.addEventListener("change", (e) => { if (e.target && e.target.id === "asepXlFile") asepXlRead(); });
 async function loadFinanceSummary() {
   const box = $("financeSummary"); box.innerHTML = '<div class="skeleton" role="status">불러오는 중…</div>';
   try {
