@@ -121,6 +121,7 @@
   .chart-legend { display:flex;gap:16px;flex-wrap:wrap; }.chart-tip { position:fixed;z-index:50;background:#493a53;color:white;padding:10px;border-radius:12px;pointer-events:none;white-space:pre-line; }
   @media(max-width:639px) { .tabs { flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory; }.tabs button { flex:none;white-space:nowrap;scroll-snap-align:start; }.tbl-wrap table:not(#users) th:first-child,.tbl-wrap table:not(#users) td:first-child { position:sticky;left:0;background:var(--panel);z-index:1; }.tbl-wrap table:not(#users) th:first-child { z-index:3; }.tbl-wrap:has(> .finance-months) { max-height:none; }.finance-months thead { display:none; }.finance-months,.finance-months tbody { display:block; }.finance-months tr { display:block;padding:12px;margin:8px;border:1px solid var(--line);border-radius:16px; }.finance-months td,.finance-months th { display:flex;justify-content:space-between;position:static!important;white-space:normal; }.finance-months td::before { content:attr(data-label);color:var(--muted); } }
 #taxTable {width:100%;min-width:700px;table-layout:fixed} #taxTable th,#taxTable td {white-space:normal;overflow-wrap:anywhere} #taxTable th:last-child {width:26%} #taxTable .btn {font-size:11px;padding:4px 6px;margin:3px 2px 0 0} #taxTable .tax-actions {margin-top:6px;display:flex;flex-wrap:wrap} #taxTable .tax-stale {white-space:normal;color:#c0392b} #taxTable th:first-child,#taxTable td:first-child {position:sticky;left:0;background:var(--panel);z-index:1}
+.stu-link{color:inherit;text-decoration:underline;text-decoration-color:#9ba8bb;text-underline-offset:3px;cursor:pointer}.stu-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.student-search{position:relative;min-width:220px}.student-search input{width:100%}.student-results{position:absolute;z-index:50;top:100%;left:0;right:0;background:white;border:1px solid var(--line);border-radius:8px;max-height:280px;overflow:auto;box-shadow:0 6px 18px #0002}.student-results .stu-link{display:block;padding:8px;text-decoration:none}.student-results .stu-link:hover,.student-results .stu-link:focus{background:#eef3ff}
 </style>
 </head>
 <body>
@@ -150,7 +151,7 @@
     <div class="top">
       <h1>하이크롤 관리자</h1>
       <span id="who" style="color:var(--muted);font-size:13px;"></span>
-      <span class="sp"></span>
+      <span class="sp"></span><div class="student-search"><input id="studentSearch" aria-label="학생 찾기" placeholder="학생 찾기 (이름·이메일·연락처)"><div id="studentResults" class="student-results hidden"></div></div>
       <button class="btn ghost" onclick="refreshAdmin()">새로고침</button>
       <button class="btn ghost" onclick="backupAll()" title="수강생·입금·리베이트·활동 로그·설정을 JSON 파일 하나로 내려받기 (사고 났을 때 되돌릴 기준점)">💾 전체 백업</button>
       <button class="btn ghost" onclick="doLogout()">로그아웃</button>
@@ -545,6 +546,20 @@ const DEFAULT_SB_URL = "https://pcohbvhusiwsaatvvjpq.supabase.co";          // �
 const DEFAULT_SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBjb2hidmh1c2l3c2FhdHZ2anBxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk1ODU4MjMsImV4cCI6MjEwNTE2MTgyM30.NgPG-G4KSD-qXs3qdPAbEqK4EWW8TQKbua5H6Wj1qI8";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));   // 수강생이 넣은 문자열은 전부 이걸 거쳐 화면에 감 (XSS 방지)
+const stuLink = (uid, label) => uid ? `<span class="stu-link" role="button" tabindex="0" data-student="${esc(uid)}">${esc(label)}</span>` : esc(label);
+const studentIdByEmail = (email) => { const matches = users.filter(u => !u.is_admin && email && String(u.email || '').toLowerCase() === String(email).toLowerCase()); return matches.length === 1 ? matches[0].id : null; };
+document.addEventListener('click', event => {
+  const link = event.target.closest('[data-student]');
+  if (link) { event.preventDefault(); event.stopPropagation(); $('studentResults').classList.add('hidden'); studentModal(link.dataset.student); }
+  else if (!event.target.closest('.student-search')) $('studentResults').classList.add('hidden');
+});
+document.addEventListener('keydown', event => { const link = event.target.closest('[data-student]'); if (link && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); link.click(); } });
+$('studentSearch').addEventListener('input', event => {
+  const q = event.target.value.trim().toLowerCase(), box = $('studentResults');
+  const matches = q ? users.filter(u => !u.is_admin && [u.name,u.email,u.phone,u.deposit_name].some(v => String(v || '').toLowerCase().includes(q))).slice(0, 20) : [];
+  box.innerHTML = matches.map(u => stuLink(u.id, `${u.name || '이름 없음'} · ${u.email || ''}${u.phone ? ' · ' + u.phone : ''}`)).join('') || (q ? '<div class="muted" style="padding:8px">검색 결과 없음</div>' : '');
+  box.classList.toggle('hidden', !q);
+});
 const safeUrl = (u) => /^https?:\/\/[^\s"'<>]+$/i.test(String(u || "")) ? String(u) : "";                    // javascript: 등 차단
 const safePath = (p) => /^[A-Za-z0-9_.\/-]{1,300}$/.test(String(p || "")) ? String(p) : "";
 const num = (n) => Math.round(Number(n) || 0).toLocaleString("ko-KR");
@@ -575,7 +590,7 @@ function renderIncidentRows(items) {
     const rows = fields.map(key => `<dt>${key}</dt><dd>${esc(text(item[key]))}</dd>`).join("");
     const counts = ["completed","failed","total"].map(key => `${key}: ${text(item.counts?.[key])}`).join(" / ");
     const tail = Array.isArray(item.log_tail) ? item.log_tail.slice(-20).filter(line => typeof line === "string").map(line => esc(line.slice(0,512))).join("\n") : "";
-    return `<article class="card"><b>${esc(text(item.detected_at))} · ${esc(text(item.email || item.user_id))}</b><p>${esc(text(item.operation || item.category))} / ${esc(text(item.error_code || item.reason))} · ${esc(text(item.lifecycle))} · ${esc(text(item.severity || "error"))} · ${esc(text(item.stage))}</p><details><summary>안전 진단 상세</summary><dl>${rows}<dt>counts</dt><dd>${esc(counts)}</dd><dt>log_tail</dt><dd><pre>${tail}</pre></dd><dt>transitions</dt><dd>${esc(Array.isArray(item.transitions) ? item.transitions.slice(0,8).map(text).join(" → ") : "")}</dd></dl></details><button class="btn ghost" data-incident-copy="${esc(text(item.id))}">안전 진단 복사</button></article>`;
+    return `<article class="card"><b>${esc(text(item.detected_at))} · ${stuLink(item.user_id || studentIdByEmail(item.email), text(item.email || item.user_id))}</b><p>${esc(text(item.operation || item.category))} / ${esc(text(item.error_code || item.reason))} · ${esc(text(item.lifecycle))} · ${esc(text(item.severity || "error"))} · ${esc(text(item.stage))}</p><details><summary>안전 진단 상세</summary><dl>${rows}<dt>counts</dt><dd>${esc(counts)}</dd><dt>log_tail</dt><dd><pre>${tail}</pre></dd><dt>transitions</dt><dd>${esc(Array.isArray(item.transitions) ? item.transitions.slice(0,8).map(text).join(" → ") : "")}</dd></dl></details><button class="btn ghost" data-incident-copy="${esc(text(item.id))}">안전 진단 복사</button></article>`;
   }).join("");
 }
 async function loadIncidents(next) {
@@ -968,14 +983,14 @@ function renderUsers() {
     const lp = u.last_payment;
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td>${esc(u.email)}</td><td class="user-name">${avatar(u)}${esc(u.name || "")}${usageStudentHint(u.id)}${u.student_code ? ` <small class="muted">[${esc(u.student_code)}]</small>` : ""}</td><td>${esc(u.deposit_name || "")}</td><td><span class="tag ${cls}">${st}</span></td>
+      <td>${esc(u.email)}</td><td class="user-name">${avatar(u)}${stuLink(u.is_admin ? null : u.id, u.name || u.email)}${usageStudentHint(u.id)}${u.student_code ? ` <small class="muted">[${esc(u.student_code)}]</small>` : ""}</td><td>${esc(u.deposit_name || "")}</td><td><span class="tag ${cls}">${st}</span></td>
       <td>${u.active_until || "-"}</td>
       <td class="num">${num(u.quota_monthly)}</td><td class="num">${num(u.quota_used)}</td><td class="num">${num(u.quota_extra)}</td>
       <td class="num"><b>${num(left)}</b></td>
       <td>${u.last_lease_at ? esc(u.last_lease_at.slice(0, 10)) : "-"} <small class="muted">30일간 ${num(u.used_30d)}개</small></td>
       <td>${lp ? `${lp.at.slice(0, 10)} ${won(lp.amount)}${lp.months ? ` / ${lp.months}개월` : ""}` : "-"}</td>
       <td title="${esc(u.memo || "")}">${esc((u.memo || "").slice(0, 18))}</td>
-      <td>${rbData && !u.is_admin ? `<a href="#" onclick="studentModal('${u.id}');return false" style="text-decoration:none">${profileCell(u)}</a>` : profileCell(u)}</td>
+      <td>${profileCell(u)}</td>
       <td>${rebateCell(u)}</td>
       <td>${versionCell(u)}</td>
       <td>${u.bound_mac ? `<span class="tag ok">${esc(u.bound_mac)}</span>` : `<span class="tag muted">기록 없음</span>`}</td>
@@ -1105,7 +1120,7 @@ async function depAnalyze(rows) {
     const st = d.done ? `<span class="tag muted">처리됨</span>` : !d.cands.length ? `<span class="tag err">매칭 없음</span>` : !d.amountOk ? `<span class="tag warn">금액 다름</span>` : d.cands.length > 1 ? `<span class="tag warn">후보 ${d.cands.length}명 — 확인</span>` : `<span class="tag ok">연장 대상</span>`;
     tr.innerHTML = `<td><input type="checkbox" data-i="${i}" ${d.done || !d.cands.length ? "disabled" : (d.amountOk && d.cands.length === 1 ? "checked" : "")}></td>
       <td>${d.date}</td><td>${esc(d.desc)}</td><td class="num">${won(d.amt)}</td>
-      <td>${d.cands.length ? `<select onchange="depRows[${i}].sel=this.value">${opts}</select>` : `<small class="muted">앱 설정에서 입금자명 등록 안내</small>`}</td><td>${st}</td>`;
+      <td>${d.cands.length ? `<select onchange="depRows[${i}].sel=this.value; this.nextElementSibling.dataset.student=this.value">${opts}</select> <span class="stu-link" role="button" tabindex="0" data-student="${esc(d.sel)}">수강생 정보</span>` : `<small class="muted">앱 설정에서 입금자명 등록 안내</small>`}</td><td>${st}</td>`;
     tb.appendChild(tr);
   });
   const ready = depRows.filter((d) => !d.done && d.cands.length).length;
@@ -1286,7 +1301,7 @@ async function loadPayments() {
     const tb = $("payments").querySelector("tbody"); tb.innerHTML = "";
     (r.payments || []).forEach((p) => {
       const tr = document.createElement("tr");
-      tr.innerHTML = `<td>${esc((p.created_at || "").slice(0, 16).replace("T", " "))}</td><td>${esc(p.email || "")}</td><td>${avatar(p)}${esc(p.name || "")}</td>
+      tr.innerHTML = `<td>${esc((p.created_at || "").slice(0, 16).replace("T", " "))}</td><td>${esc(p.email || "")}</td><td>${avatar(p)}${stuLink(p.user_id || studentIdByEmail(p.email), p.name || p.email)}</td>
         <td class="num">${won(p.amount)}</td><td class="num">${p.months || 0}</td><td class="num">${num(p.quota_added)}</td>
         <td><span class="tag info">${esc(p.method)}</span></td><td>${p.period_from || ""}${p.period_to ? " ~ " + p.period_to : ""}</td><td>${esc(p.note || "")}</td>`;
       tb.appendChild(tr);
@@ -1423,7 +1438,7 @@ function renderActivity() {
     const isErr = a.kind === "error_report";
     const tr = document.createElement("tr");
     if (isErr) tr.style.background = "#fff5f5";
-    tr.innerHTML = `<td>${esc((a.created_at || "").slice(0, 16).replace("T", " "))}</td><td>${esc(a.student_code || "-")}</td><td>${avatar(a)}${esc(a.name || a.email)}</td>
+    tr.innerHTML = `<td>${esc((a.created_at || "").slice(0, 16).replace("T", " "))}</td><td>${esc(a.student_code || "-")}</td><td>${avatar(a)}${stuLink(a.user_id || studentIdByEmail(a.email), a.name || a.email)}</td>
       <td>${isErr ? `<span class="tag err">문제 신고</span>` : esc(ACT_KIND_KO[a.kind] || a.kind)}</td><td>${esc(a.summary)}${(() => {
         const t = a.kind === "coupang_upload" || a.kind === "crawl_detail" ? actFailTally(a) : [];   // 요약 줄에서 바로 실패 사유가 보이게 (상세 안 펼쳐도)
         return t.length ? `<div class="muted" style="font-size:11.5px;margin-top:2px">실패 사유: ${t.slice(0, 4).map(([k, n]) => `${esc(k)} ${n}`).join(" · ")}${t.length > 4 ? ` · 외 ${t.length - 4}종` : ""}</div>` : "";
@@ -1598,7 +1613,7 @@ function renderActivityTrend() {
     const seenTxt = idleDays === null ? `<span class="tag err">기록 없음</span>` : dormant ? `<span class="tag err">${idleDays}일 전 ⚠</span>` : idleDays >= 7 ? `<span class="tag warn">${idleDays}일 전</span>` : `<span class="tag ok">${idleDays === 0 ? "오늘" : idleDays + "일 전"}</span>`;
     const tr = document.createElement("tr");
     if (dormant) tr.style.background = "#fff5f5";
-    tr.innerHTML = `<td>${esc(u.student_code || "-")}</td><td>${avatar(u)}${esc(u.name || u.email)}</td><td>${seenTxt}</td>${cells}`;
+    tr.innerHTML = `<td>${esc(u.student_code || "-")}</td><td>${avatar(u)}${stuLink(u.id, u.name || u.email)}</td><td>${seenTxt}</td>${cells}`;
     tb.appendChild(tr);
   });
   if (!tb.children.length) tb.innerHTML = `<tr><td colspan="${3 + weekKeys.length}" class="muted">해당 없음</td></tr>`;
@@ -1635,7 +1650,7 @@ async function loadLog() {
     const tb = $("log").querySelector("tbody"); tb.innerHTML = "";
     (r.log || []).forEach((l) => {
       const tr = document.createElement("tr");
-      tr.innerHTML = `<td>${esc((l.created_at || "").slice(0, 16).replace("T", " "))}</td><td>${esc(l.action)}</td><td>${esc(l.target_email || "")}</td><td><small>${esc(JSON.stringify(l.detail))}</small></td>`;
+      tr.innerHTML = `<td>${esc((l.created_at || "").slice(0, 16).replace("T", " "))}</td><td>${esc(l.action)}</td><td>${stuLink(l.target_user || l.target_user_id || studentIdByEmail(l.target_email), l.target_email || "")}</td><td><small>${esc(JSON.stringify(l.detail))}</small></td>`;
       tb.appendChild(tr);
     });
 
@@ -1658,7 +1673,7 @@ function devTag(d) {
   const p = (d * 100).toFixed(1) + "%";
   return d <= 0.02 ? `<span class="tag ok">${p} ✓</span>` : d <= 0.05 ? `<span class="tag warn">${p} ⚠</span>` : `<span class="tag err">${p} 🚨</span>`;
 }
-const stuLabel = (s) => `${avatar(s)}${s.student_code ? `[${esc(s.student_code)}] ` : ""}${esc(s.name || "")} <small class="muted">${esc(s.email)}</small>`;
+const stuLabel = (s) => `${avatar(s)}${s.student_code ? `[${esc(s.student_code)}] ` : ""}${stuLink(s.id || s.user_id, s.name || s.email)} <small class="muted">${esc(s.email)}</small>`;
 function rbMonthShift(d) {
   const sel = $("rbMonth"); const i = sel.selectedIndex + d;
   if (i < 0 || i >= sel.options.length) return;
@@ -1719,13 +1734,12 @@ function renderTaxInvoices() {
   $('taxRows').innerHTML=rows.map(r=>{
     const editable=['needed','failed'].includes(r.status), missing=r.missing_info&&editable;
     const label={needed:missing?'⚠ 정보 부족':'🔴 발급 필요',queued:'⏳ 대기',issuing:'🔄 발급 중',issued:'✅ 발급 완료',failed:'❌ 실패',skipped:'건너뜀'}[r.status];
-    return `<tr><td>${esc(r.received_on||r.received_month||'')}</td><td>${esc(labels[r.source_kind]||r.source_kind)}</td><td>${esc(r.who)}</td><td class="num">${won(r.amount)}</td><td>${esc(r.buyer_trade_name||'정보 부족')}<br>${esc(r.buyer_biz_number||'')}${missing?'<p class="muted">정보 입력 버튼으로 직접 채우거나 학생에게 요청</p>':''}${missing&&['rebate','program'].includes(r.source_kind)&&r.user_id?`<button class="btn ghost" data-tax-student="${esc(r.user_id)}">수강생 정보</button>`:''}</td><td><span class="tag ${r.status==='issued'?'ok':r.status==='failed'?'err':'warn'}">${esc(label)}</span>${r.status==='issued'?`<br>${esc(r.approval_no)}<br>발급일 ${esc(r.issue_date)}`:''}${r.status==='failed'?`<br>${esc(r.last_error)}`:''}${r.status==='skipped'?`<br>${esc(r.memo)}`:''}${r.stale?'<p class="tax-stale">2시간 넘게 발급 중 — 홈택스에서 발급됐는지 직접 확인</p>':''}<div class="tax-actions">${editable?`<button class="btn ghost" data-tax-buyer="${esc(r.id)}">${missing?'정보 입력':'공급받는자 수정'}</button><button class="btn ghost" data-tax-request="${esc(r.id)}" ${missing?'disabled title="사업자 정보 부족"':''}>자동 발급</button><button class="btn ghost" data-tax-mark="${esc(r.id)}">직접 발급함</button><button class="btn ghost" data-tax-skip="${esc(r.id)}">건너뛰기</button>`:''}</div></td></tr>`;
+    return `<tr><td>${esc(r.received_on||r.received_month||'')}</td><td>${esc(labels[r.source_kind]||r.source_kind)}</td><td>${stuLink(r.user_id || studentIdByEmail(r.who), r.who)}</td><td class="num">${won(r.amount)}</td><td>${esc(r.buyer_trade_name||'정보 부족')}<br>${esc(r.buyer_biz_number||'')}${missing?'<p class="muted">정보 입력 버튼으로 직접 채우거나 학생에게 요청</p>':''}${missing&&['rebate','program'].includes(r.source_kind)&&r.user_id?`${stuLink(r.user_id, "수강생 정보")}`:''}</td><td><span class="tag ${r.status==='issued'?'ok':r.status==='failed'?'err':'warn'}">${esc(label)}</span>${r.status==='issued'?`<br>${esc(r.approval_no)}<br>발급일 ${esc(r.issue_date)}`:''}${r.status==='failed'?`<br>${esc(r.last_error)}`:''}${r.status==='skipped'?`<br>${esc(r.memo)}`:''}${r.stale?'<p class="tax-stale">2시간 넘게 발급 중 — 홈택스에서 발급됐는지 직접 확인</p>':''}<div class="tax-actions">${editable?`<button class="btn ghost" data-tax-buyer="${esc(r.id)}">${missing?'정보 입력':'공급받는자 수정'}</button><button class="btn ghost" data-tax-request="${esc(r.id)}" ${missing?'disabled title="사업자 정보 부족"':''}>자동 발급</button><button class="btn ghost" data-tax-mark="${esc(r.id)}">직접 발급함</button><button class="btn ghost" data-tax-skip="${esc(r.id)}">건너뛰기</button>`:''}</div></td></tr>`;
   }).join('')||'<tr><td colspan="6">해당 내역 없음</td></tr>';
   $('taxRows').querySelectorAll('[data-tax-buyer]').forEach(b=>b.onclick=()=>editTaxBuyer(b.dataset.taxBuyer));
   $('taxRows').querySelectorAll('[data-tax-request]').forEach(b=>b.onclick=()=>requestTax([b.dataset.taxRequest]));
   $('taxRows').querySelectorAll('[data-tax-mark]').forEach(b=>b.onclick=async()=>{const no=prompt('홈택스 승인번호를 입력하세요');if(no?.trim()) await taxMutation('admin_tax_invoice_mark',{p_id:b.dataset.taxMark,p_status:'issued',p_approval_no:no.trim(),p_error:null});});
   $('taxRows').querySelectorAll('[data-tax-skip]').forEach(b=>b.onclick=async()=>{const reason=prompt('건너뛰기 사유');if(reason?.trim()) await taxMutation('admin_tax_invoice_skip',{p_id:b.dataset.taxSkip,p_reason:reason.trim()});});
-  $('taxRows').querySelectorAll('[data-tax-student]').forEach(b=>b.onclick=()=>studentModal(b.dataset.taxStudent));
 }
 async function editTaxBuyer(id) {
   const row=taxRows.find(r=>String(r.id)===String(id));
@@ -1974,7 +1988,7 @@ async function loadFinanceSummary() {
       <div class="stats">${[...streams,'total'].map(k => `<div class="stat"><div class="k">${label[k] || '🌷 총 수익'} · 전체 기간</div><div class="v">${won(k==='total' ? sum(Object.values(totals)) : totals[k] || 0n)}</div></div>`).join('')}</div>
       ${financeChart(data)}<div class="tbl-wrap"><table class="finance-months"><thead><tr><th>월</th>${streams.map(k=>`<th class="num">${label[k]}</th>`).join('')}<th class="num">총 수익</th></tr></thead><tbody>${months.map(month => { const values=streams.map(k=>BigInt((data.monthly || []).find(r=>r.month===month && r.stream===k)?.amount || 0)); return `<tr><td>${esc(month)}</td>${values.map((v,i)=>`<td class="num" data-label="${label[streams[i]]}">${won(v)}</td>`).join('')}<td class="num" data-label="총 수익"><b>${won(sum(values))}</b> ${financeChange(data,month,sum(values))}</td></tr>`; }).join('') || '<tr><td colspan="6">입금 기록 없음</td></tr>'}<tr><th>전체 기간 · 총 수익</th>${streams.map(k=>`<td class="num">${won(totals[k] || 0n)}</td>`).join('')}<td class="num"><b>${won(sum(Object.values(totals)))}</b></td></tr></tbody></table></div>
       <details><summary>월별 입금 건수와 매출 0원 완료</summary><div class="tbl-wrap"><table><thead><tr><th>월</th><th>구분</th><th class="num">입금 건수</th><th class="num">매출 0원 완료</th></tr></thead><tbody>${(data.monthly || []).map(r=>`<tr><td>${esc(r.month)}</td><td>${esc(label[r.stream] || r.stream)}</td><td class="num">${num(r.count)}</td><td class="num">${num(r.zero_sales_count)}</td></tr>`).join('')}</tbody></table></div></details>
-      <details><summary>매출 0원 완료 내역 (${(data.zero_sales || []).length}건)</summary><div class="tbl-wrap"><table><thead><tr><th>지급월</th><th>수강생</th><th>사유</th></tr></thead><tbody>${(data.zero_sales || []).map(r=>`<tr><td>${esc(r.pay_month)}</td><td>${avatar(r)}${esc(r.name || r.email || r.user_id)}</td><td>${esc(r.reason || '')}</td></tr>`).join('')}</tbody></table></div></details>`;
+      <details><summary>매출 0원 완료 내역 (${(data.zero_sales || []).length}건)</summary><div class="tbl-wrap"><table><thead><tr><th>지급월</th><th>수강생</th><th>사유</th></tr></thead><tbody>${(data.zero_sales || []).map(r=>`<tr><td>${esc(r.pay_month)}</td><td>${avatar(r)}${stuLink(r.user_id || studentIdByEmail(r.email), r.name || r.email || r.user_id)}</td><td>${esc(r.reason || '')}</td></tr>`).join('')}</tbody></table></div></details>`;
     box.querySelectorAll('details').forEach((details,i) => {
       const summary = details.querySelector('summary'), label = summary.textContent;
       summary.remove();
@@ -2020,7 +2034,7 @@ function toggleReported(input) {
 function bulkConfirmModal() {
   if (!requireFresh('core') || bulkRunning) return;
   const rows = reportedSelections(); if (!rows.length) return;
-  openModal(`<h3>선택 입금 확인 (${rows.length}건)</h3><p>수강생이 보고한 금액과 입금일로 확인합니다.</p><ul>${rows.map(r=>`<li>${esc(studentOf(r.user_id)?.name || '')} · ${won(r.reported_amount)} · ${esc(r.reported_at)}</li>`).join('')}</ul><p><b>합계 ${won(rows.reduce((sum,r)=>sum+BigInt(r.reported_amount),0n))}</b></p><button class="btn ghost" onclick="closeModal()">취소</button> <button class="btn" id="bulkConfirmRun">확인 처리</button><div id="bulkProgress" role="status" aria-live="polite"></div>`);
+  openModal(`<h3>선택 입금 확인 (${rows.length}건)</h3><p>수강생이 보고한 금액과 입금일로 확인합니다.</p><ul>${rows.map(r=>`<li>${stuLink(r.user_id, studentOf(r.user_id)?.name || '')} · ${won(r.reported_amount)} · ${esc(r.reported_at)}</li>`).join('')}</ul><p><b>합계 ${won(rows.reduce((sum,r)=>sum+BigInt(r.reported_amount),0n))}</b></p><button class="btn ghost" onclick="closeModal()">취소</button> <button class="btn" id="bulkConfirmRun">확인 처리</button><div id="bulkProgress" role="status" aria-live="polite"></div>`);
   $('bulkConfirmRun').onclick = () => runBulkConfirm(rows.map(r=>({...r})));
 }
 async function runBulkConfirm(rows) {
@@ -2070,7 +2084,7 @@ function renderRebate() {
     const diff = r && r.status === "paid" ? (r.paid_amount || 0) - r.total : null;
     const interest = r && key !== "paid" && late ? Math.round(r.total * c.late_rate / 365 * late) : 0;
     const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${r && key === 'reported' && r.status !== 'paid' && r.reported_amount != null && r.reported_at ? `<input class="rb-select" type="checkbox" value="${esc(String(r.id))}" aria-label="${esc(s.name || s.email)} 입금 선택" ${selectedRebates.has(String(r.id)) ? 'checked' : ''} onchange="toggleReported(this)">` : ''}</td><td>${esc(s.student_code || "-")}</td><td>${avatar(s)}<a href="#" onclick="studentModal('${s.id}');return false">${esc(s.name || "(이름 없음)")}</a><br><small class="muted">${esc(s.email)}</small></td>
+    tr.innerHTML = `<td>${r && key === 'reported' && r.status !== 'paid' && r.reported_amount != null && r.reported_at ? `<input class="rb-select" type="checkbox" value="${esc(String(r.id))}" aria-label="${esc(s.name || s.email)} 입금 선택" ${selectedRebates.has(String(r.id)) ? 'checked' : ''} onchange="toggleReported(this)">` : ''}</td><td>${esc(s.student_code || "-")}</td><td>${avatar(s)}${stuLink(s.id, s.name || "(이름 없음)")}<br><small class="muted">${esc(s.email)}</small></td>
       <td><span class="tag ${cls}">${st}</span></td>
       <td class="num">${r ? won(r.shopmine_sales) : "-"}</td><td class="num">${r ? num(r.shopmine_count) : "-"}</td>
       <td class="num">${r && r.ledger_sales != null ? won(r.ledger_sales) : "-"}</td><td>${devTag(devOf(r))}</td>
@@ -2140,11 +2154,12 @@ function renderLiveOverview() {
     values.forEach((v,i)=>totals[i]+=v);
     const sheets = d?.sheets || [], read = sheets.filter(x=>x.ok).length;
     const state = !liveHasLink(s) ? '장부 미등록' : [read ? `읽음 ${read}개` : '',...new Set(sheets.filter(x=>!x.ok).map(x=>x.error))].filter(Boolean).join(' · ') || (liveFailed.has(s.id) ? '읽기 실패' : '확인 중');
-    return `<tr data-live-id="${esc(s.id)}"><td><button class="btn ghost sm" data-live-detail="${esc(s.id)}">${avatar(s)}${esc(s.name||'')} <small>${esc(s.student_code||'')}</small></button></td>`+values.map(v=>`<td class="num">${d ? v.toLocaleString()+'원' : '—'}</td>`).join('')+`<td><span class="tag">${esc(state)}</span>${liveFailed.has(s.id)&&d ? ' <small>이전 값</small>' : ''}</td></tr>`;
+    return `<tr data-live-id="${esc(s.id)}"><td>${avatar(s)}${stuLink(s.id, s.name || s.email)} <small>${esc(s.student_code||'')}</small> <button class="btn ghost sm" data-live-detail="${esc(s.id)}">월별 상세</button></td>`+values.map(v=>`<td class="num">${d ? v.toLocaleString()+'원' : '—'}</td>`).join('')+`<td><span class="tag">${esc(state)}</span>${liveFailed.has(s.id)&&d ? ' <small>이전 값</small>' : ''}</td></tr>`;
   }).join('')+'</tbody><tfoot><tr><th>합계</th>'+totals.map(v=>`<td class="num">${v.toLocaleString()}원</td>`).join('')+'<td></td></tr></tfoot></table>';
-  $('liveSummary').querySelectorAll('[data-live-id]').forEach(row=>row.onclick=()=>renderLive(row.dataset.liveId));
+  $('liveSummary').querySelectorAll('[data-live-id]').forEach(row=>row.onclick=event=>{ if (!event.target.closest('[data-student]')) renderLive(row.dataset.liveId); });
   $('liveMatrix').innerHTML = liveTable(liveMatrixRows());
-  $('liveMatrix').querySelectorAll('tr').forEach((row,i)=>{ if (i>0) { row.style.cursor='pointer'; row.onclick=()=>renderLive(liveStudents[i-1].id); } });
+  $('liveMatrix').querySelectorAll('tr').forEach((row,i) => { if (i > 0 && liveStudents[i-1]) row.cells[1].innerHTML = stuLink(liveStudents[i-1].id, liveStudents[i-1].name || liveStudents[i-1].email); });
+  $('liveMatrix').querySelectorAll('tr').forEach((row,i)=>{ if (i>0) { row.style.cursor='pointer'; row.onclick=event=>{ if (!event.target.closest('[data-student]')) renderLive(liveStudents[i-1].id); }; } });
   const times = Object.values(liveResults).map(d=>d.fetchedAt).filter(Boolean);
   $('liveUpdated').textContent = times.length ? '마지막 갱신 '+new Date(Math.min(...times)).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false}) : '아직 갱신하지 않았습니다';
   if (liveSelected) renderLive(liveSelected);
@@ -2355,14 +2370,19 @@ function rbExportCsv() {
   a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
   a.download = `리베이트_${pm}.csv`; a.click(); URL.revokeObjectURL(a.href);
 }
-function studentModal(uid) {
+async function studentModal(uid) {
+  if (!rbData) { try { rbData = await rpc("admin_rebates"); } catch (_) { /* Basic profile remains available. */ } }
   if (!requireFresh("core")) return;
-  const s = rbData.students.find((x) => x.id === uid); if (!s) return;
-  const rows = (rbData.rows || []).filter((r) => r.user_id === uid).sort((a, b) => b.pay_month.localeCompare(a.pay_month));
-  const docs = (rbData.docs || []).filter((d) => d.user_id === uid);
+  const basic = users.find(x => x.id === uid), detail = (rbData?.students || []).find(x => x.id === uid);
+  if (!basic && !detail) { toast("수강생 정보를 찾을 수 없습니다"); return; }
+  const s = { ...basic, ...detail };
+  const rows = (rbData?.rows || []).filter((r) => r.user_id === uid).sort((a, b) => b.pay_month.localeCompare(a.pay_month));
+  const docs = (rbData?.docs || []).filter((d) => d.user_id === uid);
   const kv = (k, v) => `<div style="display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px"><span style="color:var(--muted);min-width:150px">${k}</span><span style="white-space:pre-wrap;word-break:break-all">${v || '<span class="tag muted">미입력</span>'}</span></div>`;
   openModal(`
     <h3>수강생 정보 — ${esc(s.name || s.email)}</h3>
+    <div style="margin-top:10px;font-weight:700;font-size:13px">🧾 세금계산서 발급 정보</div>
+    ${[["사업자등록번호(세금계산서용)",s.tax_biz_number],["상호",s.trade_name],["대표자 성명",s.ceo_name],["받을 이메일",s.tax_email]].map(([label,value]) => kv(label, value ? `${esc(value)} <button class="btn ghost sm" data-copy-tax="${esc(value)}">복사</button>` : '')).join('')}
     <div class="sub">앱 [리베이트 정산 → 내 정보]에서 수강생이 직접 입력 · 마지막 저장 ${s.profile_updated_at ? esc(String(s.profile_updated_at).slice(0, 16).replace("T", " ")) : "없음"}</div>
     <div style="max-height:60vh;overflow:auto">
       <div class="grid2" style="margin-bottom:8px">
@@ -2374,16 +2394,16 @@ function studentModal(uid) {
       ${kv("이메일", esc(s.email))}${kv("가입일", esc(String(s.created_at || "").slice(0, 10)))}${kv("연락처", esc(s.phone))}${kv("입금자명", esc(s.deposit_name))}${kv("본인 계좌", esc(s.bank_account))}
       ${kv("사업자등록번호", esc(s.biz_numbers))}${kv("관계인 사업자", esc(s.related_biz))}${kv("스마트스토어 목록", esc(s.store_list))}${kv("쿠팡 판매자ID 목록", esc(s.coupang_list))}${kv("계정별 사업자 매핑", esc(s.account_map))}
       ${kv("장부 링크", s.ledger_url ? s.ledger_url.split(",").map(link => link.trim()).filter(Boolean).map(link => (safeUrl(link) ? `<a href="${esc(safeUrl(link))}" target="_blank" rel="noopener noreferrer">${esc(link)}</a>` : `<span class="tag err">주소 형식 아님</span> ${esc(link)}`)).join("<br>") : "")}
-      <div style="margin-top:10px;font-weight:700;font-size:13px">🧾 세금계산서 발급 정보</div>
-      ${kv("사업자등록번호(세금계산서용)", esc(s.tax_biz_number))}${kv("상호", esc(s.trade_name))}${kv("대표자 성명", esc(s.ceo_name))}${kv("받을 이메일", esc(s.tax_email))}
       ${kv("신고서", docs.length ? docs.map((d) => `<a href="#" class="js-open-storage" data-path="${esc(d.file_path)}">${d.year}년 ${d.kind === "vat" ? "부가세" : "종소세"}</a>`).join(" · ") : "")}
       <div style="margin-top:10px;font-weight:700;font-size:13px">정산 이력</div>
       <table style="font-size:12px"><thead><tr><th>지급월</th><th class="num">샵마인</th><th class="num">장부</th><th>편차</th><th class="num">실지급</th><th>상태</th></tr></thead><tbody>
         ${rows.map((r) => `<tr><td>${r.pay_month}</td><td class="num">${won(r.shopmine_sales)}</td><td class="num">${r.ledger_sales != null ? won(r.ledger_sales) : "-"}</td><td>${devTag(devOf(r))}</td><td class="num">${won(r.total)}</td><td>${r.status === "paid" ? `확인 ${r.paid_at}` : r.status === "reported" ? `보고 ${r.reported_at}` : "제출"}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">없음</td></tr>`}
       </tbody></table>
     </div>
-    <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost" onclick="closeModal()">닫기</button><button class="btn" onclick="saveStudent('${uid}')">코드·계약일 저장</button></div>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost" onclick="closeModal()">닫기</button><button class="btn" id="saveStudentButton">코드·계약일 저장</button></div>
     <div class="msg" id="mMsg"></div>`);
+  $('saveStudentButton').onclick = () => saveStudent(uid);
+  $('modalBody').querySelectorAll('[data-copy-tax]').forEach(button => button.onclick = async () => { try { await navigator.clipboard.writeText(button.dataset.copyTax); toast('복사됨'); } catch (_) { toast('복사 실패'); } });
 }
 async function saveStudent(uid) {
   if (!requireFresh("core")) return;
@@ -2606,7 +2626,7 @@ async function loadUsage() {
     const tb = $('usageTable').tBodies[0]; tb.replaceChildren();
     usageStudents.forEach((u,i) => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${avatar(u)}${esc(u.name || '이름 없음')}</td><td>${esc((u.last_seen || '').slice(0,16).replace('T',' '))}<br><span class="tag">${esc(u.device?.version || '-')}</span></td><td>${esc(u.days_active)}</td><td>${esc(u.session_minutes)}</td><td>${esc(u.crawl_jobs)} / ${esc(u.crawl_avg_seconds ?? '-')}</td><td>${esc(u.upload_ok)} / ${esc(u.upload_failed)} / ${esc(u.upload_hold)}</td><td><button class="btn ghost sm" data-usage-index="${i}">자세히</button></td>`;
+      tr.innerHTML = `<td>${avatar(u)}${stuLink(u.user_id || studentIdByEmail(u.email), u.name || '이름 없음')}</td><td>${esc((u.last_seen || '').slice(0,16).replace('T',' '))}<br><span class="tag">${esc(u.device?.version || '-')}</span></td><td>${esc(u.days_active)}</td><td>${esc(u.session_minutes)}</td><td>${esc(u.crawl_jobs)} / ${esc(u.crawl_avg_seconds ?? '-')}</td><td>${esc(u.upload_ok)} / ${esc(u.upload_failed)} / ${esc(u.upload_hold)}</td><td><button class="btn ghost sm" data-usage-index="${i}">자세히</button></td>`;
       tr.querySelector('button').onclick = () => usageDetail(i);
       tb.appendChild(tr);
     });
