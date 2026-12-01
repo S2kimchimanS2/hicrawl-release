@@ -947,8 +947,8 @@ function filteredUsers() {
     if (f === "active") return !u.is_admin && d !== null && d >= 0;
     if (f === "expiring") return !u.is_admin && d !== null && d >= 0 && d <= 7;
     if (f === "expired") return !u.is_admin && d !== null && d < 0;
-    if (f === "rebate") { if (u.is_admin || !rbData) return false; const [, , key] = rbState(ymNow(), rebateRowOf(u.id, ymNow())); return key !== "paid" && key !== "reported"; }
-    if (f === "reported") { if (u.is_admin || !rbData) return false; const [, , key] = rbState(ymNow(), rebateRowOf(u.id, ymNow())); return key === "reported"; }
+    if (f === "rebate") { if (u.is_admin || !rbData || !rbIsTarget(u.id)) return false; const [, , key] = rbState(ymNow(), rebateRowOf(u.id, ymNow())); return key !== "paid" && key !== "reported" && key !== "na"; }   // 카드 숫자(rbTargets)와 같은 기준: 강사가 제외한 학생·시작 전 달은 빼기
+    if (f === "reported") { if (u.is_admin || !rbData || !rbIsTarget(u.id)) return false; const [, , key] = rbState(ymNow(), rebateRowOf(u.id, ymNow())); return key === "reported"; }
     if (f === "profile") { const m = profileMissing(u.id); return !u.is_admin && m !== null && m.length > 0; }
     return true;
   });
@@ -1680,6 +1680,7 @@ async function loadRebate() {
 }
 
 const rbTargets = () => rbData.students.filter((s) => !s.rebate_admin_excluded);
+const rbIsTarget = (uid) => rbTargets().some((s) => s.id === uid);
 function rbRowsFor(pm) {
   const rows = (rbData.rows || []).filter((r) => r.pay_month === pm);
   return rbTargets().map((s) => ({ s, r: rows.find((r) => r.user_id === s.id) || null }));
