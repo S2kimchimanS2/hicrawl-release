@@ -179,10 +179,15 @@
       <button data-page="rebate" data-group="money" class="" hidden>리베이트 정산</button>
       <button data-page="live-sales" data-group="money" class="" hidden>📒 장부 매출(자동)</button>
       <button data-page="sales" data-group="money" class="" hidden>매출 현황</button>
+      <button data-page="fix-checklist" data-group="operations" hidden>🛠 문제 해결 체크리스트</button>
       <button data-page="log" data-group="operations" class="" hidden>작업 로그</button>
       <button data-page="incidents" data-group="operations" class="" hidden>클라이언트 사고 (읽기 전용)</button>
       <button data-page="config" data-group="settings" class="" hidden>앱 설정 배포</button>
     </div>
+<section class="page" id="page-fix-checklist"><div class="card" style="background:#fdf4ff"><h2>🛠 문제 해결 체크리스트</h2>
+<details><summary>📘 지금까지 해결한 방식</summary><ul><li>문제를 방치하지 않고 중요한 문제부터 고릅니다.</li><li>중요한 문제 하나에 집중합니다.</li><li>변수는 하나씩 바꾸고 결과를 확인합니다.</li><li>되는 조건과 안 되는 조건을 비교합니다.</li><li>방향은 직접 정하고 AI에게 수집·분석·수정을 맡깁니다.</li><li>문제는 해결할 수 있다는 마음으로 계속 시도합니다.</li><li>돈·이용권: 조회 후 금액을 대조하고 보정 기록을 남깁니다.</li><li>엑셀 중복: 지문으로 중복을 건너뜁니다.</li><li>로그인·권한: 권한을 복구하고 테스트합니다.</li><li>쿠팡 응답: 형식을 넓히고 애매하면 멈춰 표시합니다.</li><li>업데이트: 남은 작업을 보존하고 재실행합니다.</li><li>원인 미상: 고정 라벨로 수집해 많은 것부터 고칩니다.</li><li>재발: 실제 사고를 회귀 테스트로 남깁니다.</li></ul></details>
+<style>#page-fix-checklist label{display:block;margin:8px 0;font-weight:600}#page-fix-checklist label input:not([type=checkbox]),#page-fix-checklist label textarea,#page-fix-checklist label select{display:block;width:100%;margin-top:4px;font-weight:400}#page-fix-checklist label:has(.fix-step){display:flex;gap:6px;font-weight:400;margin:4px 0}#page-fix-checklist label:has(.fix-step) input{width:auto;margin:0}#fixCounts{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}#fixCounts>div{flex:1;min-width:150px;padding:14px;border-radius:14px;background:#f5edff;font-size:16px;font-weight:700;text-align:center}#fixCounts>div:first-child{background:#ffe4ef}</style><div id="fixCounts" class="stats"></div><div id="fixFilters" class="row"></div></div>
+<div class="card" style="background:#fff5fa"><h2>+ 새 문제 적기</h2><form onsubmit="fixCreate(event)"><label>제목<input id="fixTitle" required maxlength="200"></label><label>증상 (무엇이·언제부터·누구에게)<textarea id="fixSymptom" maxlength="4000"></textarea></label><label>직전에 바뀐 것 (앱 버전·관리자 배포·서버 SQL·쿠팡/네이버 정책·설정값)<textarea id="fixChange" maxlength="2000"></textarea></label><label>급한 정도<select id="fixPriority"><option value="urgent">🔴 지금 해결</option><option value="normal" selected>🟡 보통</option><option value="later">⚪ 나중에</option></select></label><button class="btn primary">추가</button></form></div><div id="fixIssues"></div></section>
 <section class="page" id="page-tax-invoices"><div class="card"><h2>🧾 세금계산서</h2>
 <p>받은 입금마다 세금계산서를 발급해야 합니다.</p><div id="taxCounts" aria-live="polite"></div>
 <label><input id="taxAuto" type="checkbox" onchange="saveTaxSettings()"> 매일 <select id="taxHour" aria-label="자동 발급 시각" onchange="saveTaxSettings()"></select>시 자동 발급</label> <strong id="taxAutoState">꺼짐</strong> <label>발급 대상: <input id="taxStartOn" type="date" onchange="saveTaxSettings()"> 이후 입금</label>
@@ -714,7 +719,7 @@ try { $("sbUrl").value = localStorage.getItem("sb_url") || ""; $("sbKey").value 
 if (!$("sbUrl").value) $("sbUrl").value = DEFAULT_SB_URL;
 if (!$("sbKey").value) $("sbKey").value = DEFAULT_SB_KEY;
 async function rpc(name, params = {}) {
-  const mutation = /^admin_/.test(name) && !["admin_bank_deposit_list","admin_bank_deposit_fingerprints","admin_tax_invoices","admin_course_receipt_list","admin_usage_summary","admin_finance_summary","admin_ledger_links","admin_coupang_safety","admin_stats","admin_users","admin_rebates","admin_payments","admin_activity","admin_activity_page","admin_coupang_activity_page","admin_activity_trend","admin_log_recent"].includes(name);
+  const mutation = /^admin_/.test(name) && !["admin_issues_list","admin_bank_deposit_list","admin_bank_deposit_fingerprints","admin_tax_invoices","admin_course_receipt_list","admin_usage_summary","admin_finance_summary","admin_ledger_links","admin_coupang_safety","admin_stats","admin_users","admin_rebates","admin_payments","admin_activity","admin_activity_page","admin_coupang_activity_page","admin_activity_trend","admin_log_recent"].includes(name);
   if (mutation && !requireFresh("core")) throw Error("stale");
   if (mutation) { mutationPending = true; const state = datasetState("core"); ++state.generation; state.status = "stale"; showDataStatus(); }
   try {
@@ -1130,6 +1135,25 @@ async function loadBankDeposits() {
  $('bankList').innerHTML=(data.rows||[]).map(r=>`<tr><td>${esc(r.received_on)}</td><td>${won(r.amount)}</td><td><select ${r.voided?'disabled':''} onchange="bankSetKind(${Number(r.id)},this.value)">${bankOptions(r.kind)}</select></td><td>${esc(r.account_label)}</td><td>${esc(r.memo)}</td><td>${r.voided?'취소됨':`<button onclick="bankVoid(${Number(r.id)})">취소</button>`}</td></tr>`).join('');
  } catch { $('bankList').textContent='불러오기 실패'; }
 }
+
+const fixLabels=['증상 한 줄 적기 (무엇이·언제부터·누구에게·돈 관련?)','직전에 바뀐 것 적기','급한 불 판단 (돈이 잘못 나가거나 작업이 멈추면 🔴)','고치기 전 지금 값 숫자로 적기 (조회만)','한 번에 하나만 바꿔 시도하고 결과 적기','되는 조건 / 안 되는 조건 찾기','고친 뒤 4번 숫자와 다시 대조','재발 방지 (테스트·알림·메모)','AI에게는 방향을 정해주고 결과만 받기'];
+let fixIssues=[], fixFilter='all';
+const fixStatus={open:'열림',trying:'시도 중',solved:'해결됨',hold:'보류'}, fixResults={todo:'⏳ 아직',worked:'✅ 됨',failed:'❌ 안 됨',partial:'🔸 일부'}, fixPriorityLabels={urgent:'🔴 지금 해결',normal:'🟡 보통',later:'⚪ 나중에'};
+function fixOptions(obj,value){return Object.entries(obj).map(([k,v])=>`<option value="${k}" ${k===value?'selected':''}>${v}</option>`).join('')}
+async function loadFixChecklist(){try{fixIssues=await rpc('admin_issues_list'); renderFixChecklist()}catch(e){toast('문제 목록을 불러오지 못했습니다.')}}
+function renderFixChecklist(){
+ const urgent=fixIssues.filter(i=>i.status!=='solved'&&i.priority==='urgent').length, progress=fixIssues.filter(i=>['open','trying'].includes(i.status)&&i.priority!=='urgent').length, solved=fixIssues.filter(i=>i.status==='solved').length;
+ $('fixCounts').innerHTML=`<div>🔴 지금 해결해야 함 (${urgent})</div><div>🟡 진행 중 (${progress})</div><div>✅ 해결됨 (${solved})</div>`;
+ $('fixFilters').innerHTML=Object.entries({all:'전체',urgent:'지금 해결',progress:'진행 중',hold:'보류',solved:'해결됨'}).map(([k,v])=>`<button class="btn ${fixFilter===k?'primary':'ghost'}" onclick="fixFilter='${k}';renderFixChecklist()">${v}</button>`).join('');
+ const visible=fixIssues.filter(i=>fixFilter==='all'||(fixFilter==='urgent'&&i.priority==='urgent'&&i.status!=='solved')||(fixFilter==='progress'&&['open','trying'].includes(i.status)&&i.priority!=='urgent')||i.status===fixFilter);
+ $('fixIssues').innerHTML=visible.map(i=>{const steps=Array.isArray(i.steps)?i.steps:[]; const done=fixLabels.filter((_,n)=>steps.some(x=>x.key==='s'+(n+1)&&x.done===true)).length; return `<div class="card" style="background:#faf5ff" id="fixIssue${i.id}"><h3>${esc(i.title)}</h3><span>${fixPriorityLabels[i.priority]}</span> <label>상태 <select class="fix-status">${fixOptions(fixStatus,i.status)}</select></label><p>${esc(i.symptom)}</p><p>${esc(i.recent_change)}</p><h4>체크리스트 <span class="fix-progress">${done}/9</span></h4>${fixLabels.map((label,n)=>`<label style="display:block"><input class="fix-step" type="checkbox" data-key="s${n+1}" ${steps.some(x=>x.key==='s'+(n+1)&&x.done===true)?'checked':''} onchange="this.closest('.card').querySelector('.fix-progress').textContent=this.closest('.card').querySelectorAll('.fix-step:checked').length+'/9'"> ${label}</label>`).join('')}<h4>시도해볼 것</h4>${(i.attempts||[]).map(a=>`<div class="fix-attempt" data-id="${a.id}"><span>${esc(a.idea)}</span> <select class="fix-result">${fixOptions(fixResults,a.result)}</select> <input class="fix-note" aria-label="시도 메모" maxlength="2000" value="${esc(a.note)}"> <button class="btn ghost" onclick="fixAttemptDelete(${a.id})">삭제</button></div>`).join('')}<input class="fix-new-attempt" maxlength="2000" placeholder="시도해볼 것"> <button class="btn" onclick="fixAttemptAdd(${i.id})">추가</button><label>해결 방법<textarea class="fix-resolution" maxlength="4000">${esc(i.resolution)}</textarea></label><label>재발 방지<textarea class="fix-prevention" maxlength="2000">${esc(i.prevention)}</textarea></label><button class="btn primary" onclick="fixSave(${i.id})">저장</button> <button class="btn ghost" onclick="fixDelete(${i.id})">삭제</button></div>`}).join('');
+}
+async function fixCreate(e){e.preventDefault();try{await rpc('admin_issue_save',{p_id:null,p_title:$('fixTitle').value,p_symptom:$('fixSymptom').value,p_recent_change:$('fixChange').value,p_priority:$('fixPriority').value,p_status:'open',p_resolution:'',p_prevention:'',p_steps:[]});e.target.reset();await loadFixChecklist()}catch(e){toast('문제를 저장하지 못했습니다.')}}
+async function fixSave(id){const i=fixIssues.find(x=>x.id===id), card=$('fixIssue'+id);try{await rpc('admin_issue_save',{p_id:id,p_title:i.title,p_symptom:i.symptom,p_recent_change:i.recent_change,p_priority:i.priority,p_status:card.querySelector('.fix-status').value,p_resolution:card.querySelector('.fix-resolution').value,p_prevention:card.querySelector('.fix-prevention').value,p_steps:[...card.querySelectorAll('.fix-step')].map(x=>({key:x.dataset.key,done:x.checked}))});for(const row of card.querySelectorAll('.fix-attempt')){const a=i.attempts.find(x=>x.id===Number(row.dataset.id));await rpc('admin_issue_attempt_save',{p_id:a.id,p_issue_id:id,p_idea:a.idea,p_result:row.querySelector('.fix-result').value,p_note:row.querySelector('.fix-note').value})}await loadFixChecklist();toast('저장했습니다.')}catch(e){toast('저장하지 못했습니다.')}}
+async function fixAttemptAdd(id){const card=$('fixIssue'+id), input=card.querySelector('.fix-new-attempt');if(!input.value.trim())return;try{await rpc('admin_issue_attempt_save',{p_id:null,p_issue_id:id,p_idea:input.value,p_result:'todo',p_note:''});await loadFixChecklist()}catch(e){toast('시도를 추가하지 못했습니다.')}}
+async function fixAttemptDelete(id){if(!confirm('이 시도를 삭제할까요?'))return;try{await rpc('admin_issue_attempt_delete',{p_id:id});await loadFixChecklist()}catch(e){toast('삭제하지 못했습니다.')}}
+async function fixDelete(id){if(!confirm('이 문제와 시도 기록을 삭제할까요?'))return;try{await rpc('admin_issue_delete',{p_id:id});await loadFixChecklist()}catch(e){toast('삭제하지 못했습니다.')}}
+
 async function bankSetKind(id,kind) { try {await rpc('admin_bank_deposit_set_kind',{p_id:id,p_kind:kind}); await reloadAll(false); await loadBankDeposits();} catch {toast('변경 실패');} }
 async function bankVoid(id) {const reason=prompt('취소 사유'); if(!reason || !reason.trim())return; try {await rpc('admin_bank_deposit_void',{p_id:id,p_reason:reason}); await reloadAll(false); await loadBankDeposits();} catch {toast('취소 실패');} }
 
@@ -2750,6 +2774,7 @@ document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("cli
   if (b.dataset.page === "usage") cachedTab("usage", loadUsage).catch(() => {});
   if (b.dataset.page === "tax-invoices") loadTaxInvoices();
   if (b.dataset.page === "bank-deposits") loadBankDeposits();
+  if (b.dataset.page === "fix-checklist") loadFixChecklist();
   if (b.dataset.page === "course-receipts") loadCourseReceipts();
   if (b.dataset.page === "finance") { cachedTab("finance", () => loadFinanceSummary()); loadOwnProfit(); }
   if (b.dataset.page === "payments") cachedTab("payments", () => loadPayments()).catch((e) => toast(safeError()));
