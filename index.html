@@ -208,7 +208,7 @@
 <label>유입 경로<select id="courseChannel"><option>인스타</option><option>카톡</option><option>블로그</option><option>유튜브</option><option>지인</option><option>기타</option></select></label>
 <label>메모<input id="courseMemo" maxlength="300"></label></div><button class="btn primary" id="courseSave">저장</button></form>
 </div><div class="card"><label>조회 월 <input id="courseMonth" type="month" onchange="loadCourseReceipts()"></label><div id="courseSummary" class="stats" aria-live="polite"></div><div id="courseBreakdown"></div><div class="tbl-wrap"><table><thead><tr><th>날짜</th><th>이름</th><th>금액</th><th>강의</th><th>유입</th><th>메모</th><th>상태</th></tr></thead><tbody id="courseRows"></tbody></table></div></div></section>
-    <div class="page" id="page-finance"><div class="card"><h2>💰 돈 관리 요약</h2><div id="financeSummary" aria-live="polite"></div></div><div class="card" id="asepXlCard"><h2>📤 에이셉 정산 엑셀 반영 <small class="muted">— 엑셀을 올리면 월별로 합쳐 이미 기록된 금액과 비교하고, 모자란 만큼만 추가합니다 (중복 없음 · 9·10월 잠금)</small></h2>
+    <div class="page" id="page-finance"><div class="card" id="submitDueCard" style="background:#fff5fa"><h2>📮 제출할 기록 <small class="muted">— 매월 10일까지 지난달 기록을 올리면 요약이 빠짐없이 집계됩니다</small></h2><div id="submitDue" aria-live="polite">확인 중…</div></div><div class="card"><h2>💰 돈 관리 요약</h2><div id="financeSummary" aria-live="polite"></div></div><div class="card" id="asepXlCard"><h2>📤 에이셉 정산 엑셀 반영 <small class="muted">— 엑셀을 올리면 월별로 합쳐 이미 기록된 금액과 비교하고, 모자란 만큼만 추가합니다 (중복 없음 · 9·10월 잠금)</small></h2>
 <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><input type="file" id="asepXlFile" accept=".xlsx,.xls,.csv" aria-label="에이셉 정산 엑셀 파일"><label>금액 열이 없을 때 건당 <input type="number" id="asepXlUnit" value="600" min="1" style="width:80px" aria-label="건당 금액">원</label></div>
 <div id="asepXlMsg" class="muted" aria-live="polite">날짜 열(정산일·출고일·주문일 등)과 금액 열(리베이트·수수료·지급액 등)을 자동으로 찾습니다. 금액 열이 없으면 건수 × 건당 금액으로 계산합니다.</div><div id="asepXlPreview"></div></div><div class="card" id="ownProfitCard"><h2>🛒 내 구매대행 수익</h2><button class="btn ghost" id="ownProfitRefresh" aria-label="내 구매대행 수익 새로고침" onclick="loadOwnProfit(true)">새로고침</button><div id="ownProfitBody" aria-live="polite"></div></div></div>
 
@@ -874,12 +874,48 @@ function taskNavigate(tab, filter = '') {
   gotoTab(tab);
   if (tab === 'rebate' && rbData) renderRebate();
 }
+// ── 제출할 기록: 지난달 기록이 올라왔는지 보고 매월 10일 마감으로 안내 (서버 변경 없음) ──
+let submitDueTasks = null;
+function submitDueCompute(bankRows, financeMonthly, today) {
+  const d = today || new Date();
+  const ym = (y, m) => `${y}-${String(m).padStart(2,'0')}`;
+  const prev = d.getMonth() === 0 ? ym(d.getFullYear()-1, 12) : ym(d.getFullYear(), d.getMonth());
+  const deadline = new Date(d.getFullYear(), d.getMonth(), 10);
+  const left = Math.ceil((deadline - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+  const nextLabel = `${d.getMonth()+2 > 12 ? 1 : d.getMonth()+2}월 10일`;
+  const live = (bankRows || []).filter(r => !r.voided);
+  const latest = {};
+  for (const r of live) { const m = String(r.received_on || '').slice(0,7), a = r.account_label || '기타'; if (!latest[a] || m > latest[a]) latest[a] = m; }
+  const accounts = [...new Set(['법인','개인', ...Object.keys(latest).filter(a => a !== '기타')])];
+  const pm = Number(prev.slice(5));
+  const items = accounts.map(a => ({key:'bank-'+a, label:`${a} 계좌 입금내역 엑셀 (${pm}월분)`, how:`은행 앱 → 거래내역 → ${pm}월 1일~말일 엑셀 저장 → 🏦 계좌 입금내역에서 계좌 "${a}" 선택 후 올리기`, tab:'bank-deposits', done:(latest[a]||'') >= prev, last:latest[a]||''}));
+  const asepLast = (financeMonthly || []).filter(r => r.stream === 'asep' && BigInt(r.source_amount || 0) > 0n).map(r => r.month).sort().pop() || '';
+  items.push({key:'asep', label:`에이셉 정산 엑셀 (${pm}월분)`, how:'에이셉 정산 화면에서 엑셀 내려받기 → 아래 📤 에이셉 정산 엑셀 반영에 올리기', tab:'finance', done: asepLast >= prev, last: asepLast});
+  const other = live.filter(r => r.kind === 'other').length;
+  if (other) items.push({key:'other', label:`구분 안 된 입금 ${other}건 구분 정하기`, how:'🏦 계좌 입금내역 → 입금 목록에서 "기타"인 줄의 구분을 바꾸기 (개인 이름 몇백만 원 단위는 강의)', tab:'bank-deposits', done:false, last:'', now:true});
+  const pending = items.filter(x => !x.done);
+  return {prev, deadline, left, nextLabel, items, pending};
+}
+function submitDueRender(r) {
+  const box = $('submitDue'); if (!box) return;
+  const due = r.left < 0 ? `<b style="color:#c0396b">🔴 마감 ${-r.left}일 지남</b>` : r.left <= 3 ? `<b style="color:#b7791f">🟡 마감 D-${r.left}</b>` : `<span class="muted">마감 D-${r.left}</span>`;
+  const head = r.pending.length ? `<p>${r.deadline.getMonth()+1}월 10일까지 제출하기 · ${due}</p>` : `<p>🟢 ${Number(r.prev.slice(5))}월분 기록 제출 완료 · 다음 제출: ${r.nextLabel}까지 ${r.deadline.getMonth()+1}월분</p>`;
+  box.innerHTML = head + `<ul style="margin:6px 0 0;padding-left:18px">${r.items.map(x => `<li style="margin:6px 0">${x.done ? '✅' : (x.now ? '🟣' : '⬜')} <b>${esc(x.label)}</b>${x.done ? ` <span class="muted">(${esc(x.last)}까지 반영됨)</span>` : ` <button class="btn ghost sm" onclick="gotoTab('${x.tab}')">올리러 가기 →</button><br><small class="muted">${esc(x.how)}${x.last ? ` · 마지막 반영 ${esc(x.last)}` : ''}</small>`}</li>`).join('')}</ul>`;
+}
+async function loadSubmitDue() {
+  try {
+    const [bank, fin] = await Promise.all([rpc('admin_bank_deposit_list', {p_month:null}), rpc('admin_finance_summary')]);
+    const r = submitDueCompute(bank?.rows, fin?.monthly);
+    submitDueTasks = r; submitDueRender(r); renderToday();
+  } catch { const box = $('submitDue'); if (box) box.textContent = '제출 기록 확인 실패'; }
+}
 function renderToday() {
   if (!lastStats) return;
   const pm = ymNow(), rows = rbData ? rbRowsFor(pm) : [];
   const reported = rows.filter(({r}) => rbState(pm,r)[2] === 'reported').length;
   const overdue = rows.filter(({r}) => { const [, , key, late] = rbState(pm,r); return late && key !== 'paid' && key !== 'reported'; }).length;
   const tasks = [['리베이트 입금 확인 대기',reported,'rebate','reported'],['미납·지연',overdue,'rebate','overdue'],['미결제 대기',lastStats.pending,'users','pending'],['7일 내 만료',lastStats.expiring_7d,'users','expiring']];
+  if (submitDueTasks && submitDueTasks.pending.length) tasks.unshift([`📮 장부 기록 제출 (${submitDueTasks.left < 0 ? '마감 지남' : submitDueTasks.deadline.getMonth()+1 + '월 10일까지'})`, submitDueTasks.pending.length, 'finance', '']);
   if (incidentFilters) tasks.push(['최근 24시간 클라이언트 오류',incidentSafeRows.filter(r => { const age = Date.now()-Date.parse(r.detected_at); return age >= 0 && age <= 86400000; }).length,'incidents','']);
   $('todayRows').innerHTML = tasks.filter(x=>x[1]>0).map(([label,n,tab,filter])=>`<button class="btn ghost" onclick="taskNavigate('${tab}','${filter}')"><span>${label}</span><b>${num(n)}건 →</b></button>`).join('') || '오늘은 할 일 없음 🎉';
 }
@@ -897,6 +933,7 @@ async function reloadAll() {
     config = {}; (cfg.data || []).forEach(r => config[r.key] = r.value);
     rbData = rbd; users = us.users || [];
     renderStats(st); renderUsers(); fillConfig(); refreshPublicRelease();
+    loadSubmitDue();
     if ($("page-rebate").classList.contains("active") && rbData) { renderRebate(); renderRefund(); renderAnnual(); }
   });
 }
@@ -2085,6 +2122,7 @@ async function asepXlApply() {
 }
 document.addEventListener("change", (e) => { if (e.target && e.target.id === "asepXlFile") asepXlRead(); });
 async function loadFinanceSummary() {
+  loadSubmitDue();
   const box = $("financeSummary"); box.innerHTML = '<div class="skeleton" role="status">불러오는 중…</div>';
   try {
     const data = await rpc("admin_finance_summary");
