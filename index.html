@@ -612,6 +612,14 @@ function incidentQuery() {
   }
   return query;
 }
+function incidentProductLink(ref) {
+  if (typeof ref !== "string" || ref.length > 70) return "";
+  const match = /^(brand:)?([A-Za-z0-9_.-]{1,40})\/([0-9]{4,20})$/.exec(ref);
+  if (!match || match[2] === "." || match[2] === "..") return "";
+  const host = match[1] ? "brand.naver.com" : "smartstore.naver.com";
+  const url = `https://${host}/${match[2]}/products/${match[3]}`;
+  return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(ref)}</a>`;
+}
 function renderIncidentRows(items) {
   const fields = ["id","user_id","email","incident_key","app_version","device_id","category","stage","lifecycle","outcome","reason","item_position","detected_at","structure_fingerprint","schema_version","operation","error_code","severity","exception_class","run_id","job_id","item_id"];
   const text = value => typeof value === "string" ? value.slice(0, 512) : typeof value === "number" && Number.isFinite(value) ? String(value) : "";
@@ -621,6 +629,11 @@ function renderIncidentRows(items) {
     const counts = ["completed","failed","total"].map(key => `${key}: ${text(item.counts?.[key])}`).join(" / ");
     const det = item.detail && typeof item.detail === "object" && !Array.isArray(item.detail) ? item.detail : {};
     const counter = (value, unit) => Number.isInteger(value) && value >= 0 && value < 1e10 ? value + unit : "";
+    const product = incidentProductLink(det.product_ref);
+    const links = Array.isArray(det.product_refs) && det.product_refs.length <= 15
+      ? det.product_refs.map(incidentProductLink).filter(Boolean) : [];
+    const products = (product ? `<p>멈춘 상품: ${product}</p>` : "") +
+      (links.length ? `<ol>${links.map(link => `<li>${link}</li>`).join("")}</ol>` : "");
     const r = det.resources;
     const rss = counter(r?.app_rss_mb, "MB");
     const memory = [counter(r?.sys_mem_load_pct, "%"), counter(r?.sys_mem_total_mb, "MB")].filter(Boolean).join(" / ");
@@ -628,7 +641,7 @@ function renderIncidentRows(items) {
     const resources = [rss && `앱 ${rss}`, memory && `PC 메모리 ${memory}`, cpus && `CPU ${cpus}`].filter(Boolean).join(" · ");
     const provider = typeof det.provider_message === "string" && det.provider_message ? `<p class="incident-provider" style="background:#fff0f6;border:1px solid #f5c2d8;border-radius:8px;padding:6px 8px;white-space:pre-wrap;word-break:break-all"><b>쿠팡 원문</b>${typeof det.rejection_class === "string" ? ` <small>(${esc(det.rejection_class)})</small>` : ""}<br>${esc(det.provider_message.slice(0,500))}</p>` : "";
     const tail = Array.isArray(item.log_tail) ? item.log_tail.slice(-20).filter(line => typeof line === "string").map(line => esc(line.slice(0,512))).join("\n") : "";
-    return `<article class="card"><b>${esc(text(item.detected_at))} · ${stuLink(item.user_id || studentIdByEmail(item.email), text(item.email || item.user_id))}</b><p>${esc(text(item.operation || item.category))} / ${esc(text(item.error_code || item.reason))} · ${esc(text(item.lifecycle))} · ${esc(text(item.severity || "error"))} · ${esc(text(item.stage))}</p><details><summary>안전 진단 상세</summary><dl>${rows}<dt>counts</dt><dd>${esc(counts)}</dd><dt>log_tail</dt><dd><pre>${tail}</pre></dd><dt>transitions</dt><dd>${esc(Array.isArray(item.transitions) ? item.transitions.slice(0,8).map(text).join(" → ") : "")}</dd></dl></details><button class="btn ghost" data-incident-copy="${esc(text(item.id))}">안전 진단 복사</button>${resources ? `<p>${esc(resources)}</p>` : ""}${provider}</article>`;
+    return `<article class="card"><b>${esc(text(item.detected_at))} · ${stuLink(item.user_id || studentIdByEmail(item.email), text(item.email || item.user_id))}</b><p>${esc(text(item.operation || item.category))} / ${esc(text(item.error_code || item.reason))} · ${esc(text(item.lifecycle))} · ${esc(text(item.severity || "error"))} · ${esc(text(item.stage))}</p><details><summary>안전 진단 상세</summary><dl>${rows}<dt>counts</dt><dd>${esc(counts)}</dd><dt>log_tail</dt><dd><pre>${tail}</pre></dd><dt>transitions</dt><dd>${esc(Array.isArray(item.transitions) ? item.transitions.slice(0,8).map(text).join(" → ") : "")}</dd></dl></details><button class="btn ghost" data-incident-copy="${esc(text(item.id))}">안전 진단 복사</button>${resources ? `<p>${esc(resources)}</p>` : ""}${products}${provider}</article>`;
   }).join("");
 }
 async function loadIncidents(next) {
