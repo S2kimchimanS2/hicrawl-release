@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "targets": [
+    {"tab": "주문서", "cell": "AP1", "kind": "header", "value": "인증번호"},
+    {"tab": "주문서", "cell": "AQ1", "kind": "header", "value": "주문번호"},
+    {"tab": "주문서", "cell": "AR1", "kind": "header", "value": "주문완료일시"},
+    {"tab": "주문서", "cell": "AS1", "kind": "header", "value": "판매업체명"},
+    {"tab": "주문서", "cell": "AT1", "kind": "header", "value": "상품URL"},
+    {"tab": "주문서", "cell": "AU1", "kind": "header", "value": "플랫폼명"},
+    {"tab": "주문서", "cell": "AV1", "kind": "header", "value": "통관부호확인"},
+    {"tab": "주문서", "cell": "AW1", "kind": "header", "value": "2027필수체크"}
+  ]
+}
