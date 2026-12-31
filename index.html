@@ -994,7 +994,7 @@ new MutationObserver(() => animateKpis($("stats"))).observe($("stats"), {childLi
 function gotoTab(name) { const b = document.querySelector(`.tabs button[data-page="${name}"]`); if (b) b.click(); }
 const rebateRowOf = (uid, pm) => rbData ? (rbData.rows || []).find((r) => r.user_id === uid && r.pay_month === pm) || null : null;
 const studentOf = (uid) => rbData ? rbData.students.find((s) => s.id === uid) : null;
-const PROFILE_REQ = ["phone", "biz_numbers", "store_list", "coupang_list", "ledger_url", "bank_account"];
+const PROFILE_REQ = ["phone", "biz_numbers", "store_list", "coupang_list", "ledger_current_url", "bank_account"];
 const PROFILE_REQ_IF_OPT_IN = ["tax_biz_number", "trade_name", "ceo_name", "tax_email"];   // 리베이트 대상(예)인 사람한테만 필수 — 세금계산서 발급용
 function profileMissing(uid) {
   const s = studentOf(uid); if (!s) return null;
@@ -1037,7 +1037,7 @@ function profileCell(u) {
   const m = profileMissing(u.id);
   if (m === null) return "-";
   if (!m.length) return `<span class="tag ok">✓ 완료</span>`;
-  const ko = { phone: "연락처", biz_numbers: "사업자번호", store_list: "스토어", coupang_list: "쿠팡", ledger_url: "장부링크", bank_account: "계좌",
+  const ko = { phone: "연락처", biz_numbers: "사업자번호", store_list: "스토어", coupang_list: "쿠팡", ledger_current_url: "지금 쓰는 장부", bank_account: "계좌",
                tax_biz_number: "세금계산서용 사업자번호", trade_name: "상호", ceo_name: "대표자명", tax_email: "세금계산서 이메일" };
   return `<span class="tag ${m.length >= PROFILE_REQ.length ? "err" : "warn"}" title="미입력: ${m.map((k) => ko[k]).join(", ")}">미입력 ${m.length}</span>`;
 }
@@ -2288,7 +2288,13 @@ function renderRebate() {
 let liveStudents = [], liveResults = {}, liveSelected = '', liveBusy = false;
 const liveCacheKey = 'hicrawl.ledgerAuto.v1', liveMaxAge = 30 * 60 * 1000;
 let liveFailed = new Set();
-const liveHasLink = s => !!(s.ledger_url?.trim() || s.ledger_history_urls?.trim());
+function ledgerLinksHtml(...lists) {
+  const links = lists.join(",").split(",").map(link => link.trim()).filter(Boolean);
+  return [...new Set(links)].map(link => safeUrl(link)
+    ? `<a href="${esc(safeUrl(link))}" target="_blank" rel="noopener noreferrer">${esc(link)}</a>`
+    : `<span class="tag err">주소 형식 아님</span> ${esc(link)}`).join("<br>");
+}
+const liveHasLink = s => !!(s.ledger_current_url?.trim() || s.ledger_url?.trim() || s.ledger_history_urls?.trim());
 function liveSafeResult(data, fetchedAt) {
   const merged = {};
   for (const [month,v] of Object.entries(data.merged || {})) {
@@ -2625,7 +2631,8 @@ async function studentModal(uid) {
       ${kv("리베이트 관리 대상", `<label style="display:flex;align-items:center;gap:6px;font-weight:400"><input type="checkbox" id="s_rebate_excluded" ${s.rebate_admin_excluded ? "checked" : ""}> 이 학생은 독촉·연간검증대조에서 제외 (자진신고와 별개로 강사가 직접 지정)</label>`)}
       ${kv("이메일", esc(s.email))}${kv("가입일", esc(String(s.created_at || "").slice(0, 10)))}${kv("연락처", esc(s.phone))}${kv("입금자명", esc(s.deposit_name))}${kv("본인 계좌", esc(s.bank_account))}
       ${kv("사업자등록번호", esc(s.biz_numbers))}${kv("관계인 사업자", esc(s.related_biz))}${kv("스마트스토어 목록", esc(s.store_list))}${kv("쿠팡 판매자ID 목록", esc(s.coupang_list))}${kv("계정별 사업자 매핑", esc(s.account_map))}
-      ${kv("장부 링크", s.ledger_url ? s.ledger_url.split(",").map(link => link.trim()).filter(Boolean).map(link => (safeUrl(link) ? `<a href="${esc(safeUrl(link))}" target="_blank" rel="noopener noreferrer">${esc(link)}</a>` : `<span class="tag err">주소 형식 아님</span> ${esc(link)}`)).join("<br>") : "")}
+      ${kv("📗 지금 쓰는 장부", ledgerLinksHtml(s.ledger_current_url))}
+      ${kv("📚 예전 장부", ledgerLinksHtml(s.ledger_url, s.ledger_history_urls))}
       ${kv("신고서", docs.length ? docs.map((d) => `<a href="#" class="js-open-storage" data-path="${esc(d.file_path)}">${d.year}년 ${d.kind === "vat" ? "부가세" : "종소세"}</a>`).join(" · ") : "")}
       <div style="margin-top:10px;font-weight:700;font-size:13px">정산 이력</div>
       <table style="font-size:12px"><thead><tr><th>지급월</th><th class="num">샵마인</th><th class="num">장부</th><th>편차</th><th class="num">실지급</th><th>상태</th></tr></thead><tbody>
