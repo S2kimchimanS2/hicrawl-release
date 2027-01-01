@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>하이크롤 수강생 안내</title>
@@ -51,16 +52,86 @@
   .rank div{display:flex;gap:10px;align-items:center}
   .rank em{font-style:normal;min-width:44px;text-align:center;border-radius:8px;background:var(--acc-bg);color:var(--acc);font-weight:700;font-size:13px;padding:2px 0}
   .copy{border:1px solid var(--acc);background:var(--acc-bg);color:var(--acc);border-radius:8px;padding:2px 10px;font-weight:700;cursor:pointer;font-size:14px}
+  
+  /* Mintlify docs style */
+  :root{--bg:#fff;--card:#fff;--ink:#0d0d0d;--sub:#666;--line:rgba(0,0,0,.08);--acc:#0fa76e;--brand:#18E299;--acc-bg:#d4fae8;--warn:#fff7e8;--warn-ink:#8a5a00}
+  body{font-family:Pretendard,"Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#333;-webkit-font-smoothing:antialiased}
+  .hero{background:radial-gradient(120% 90% at 50% 0%,#d4fae8 0%,#effdf6 38%,#fff 75%);border-bottom:1px solid rgba(0,0,0,.05)}
+  .hero .in{max-width:1120px;margin:0 auto;padding:56px 22px 36px}
+  .pill{display:inline-block;font:600 12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.6px;text-transform:uppercase;background:#d4fae8;color:#0fa76e;border-radius:9999px;padding:4px 12px;margin-bottom:14px}
+  h1{font-size:40px;line-height:1.15;letter-spacing:-1px;font-weight:700;color:#0d0d0d;margin:0 0 10px}
+  .lead{font-size:18px;color:#666;max-width:640px;margin:0 0 22px}
+  .cta{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:6px;border-radius:9999px;padding:10px 22px;font-weight:600;font-size:15px;text-decoration:none;box-shadow:rgba(0,0,0,.06) 0 1px 2px}
+  .btn.dark{background:#0d0d0d;color:#fff}.btn.ghost{background:#fff;color:#0d0d0d;border:1px solid rgba(0,0,0,.08)}
+  .btn:hover{opacity:.9}
+  .search{margin-top:20px;max-width:520px;position:relative}
+  .search input{width:100%;border:1px solid rgba(0,0,0,.1);border-radius:9999px;padding:12px 18px 12px 44px;font:inherit;font-size:15px;background:#fff;outline:none}
+  .search input:focus{border-color:#18E299;box-shadow:0 0 0 3px rgba(24,226,153,.2)}
+  .search:before{content:"🔍";position:absolute;left:16px;top:11px;font-size:16px}
+  .layout{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px;padding:0 22px}
+  nav.toc{position:sticky;top:0;align-self:start;padding:28px 0;max-height:100vh;overflow:auto}
+  nav.toc b{display:block;font:500 12px/1.5 ui-monospace,monospace;letter-spacing:.6px;text-transform:uppercase;color:#888;margin:0 0 10px 12px}
+  nav.toc a{display:block;padding:7px 12px;border-radius:8px;color:#333;text-decoration:none;font-size:14px;font-weight:500}
+  nav.toc a:hover{color:#0fa76e}
+  nav.toc a.on{background:#d4fae8;color:#0fa76e}
+  .wrap{max-width:780px;margin:0;padding:12px 0 64px}
+  h2{font-size:24px;letter-spacing:-.3px;font-weight:700;color:#0d0d0d;margin:48px 0 14px;scroll-margin-top:70px}
+  a{color:#0fa76e}
+  a.card,.box,details,ol.steps li,.chk li,a.v{border:1px solid rgba(0,0,0,.08);border-radius:16px;box-shadow:rgba(0,0,0,.03) 0 2px 4px}
+  a.card{padding:18px 20px}
+  a.card:hover,a.v:hover{border-color:#18E299;box-shadow:0 6px 20px rgba(24,226,153,.15)}
+  .bar{height:10px;border-radius:9999px;background:#f0f0f0}.bar i{background:linear-gradient(90deg,#18E299,#0fa76e)}
+  .prog{display:flex;justify-content:space-between;font-size:14px;color:#666;margin-top:-4px}
+  .chk input{accent-color:#0fa76e}
+  .rank div{padding:10px 0;border-top:1px solid rgba(0,0,0,.05);flex-wrap:wrap}
+  .rank div:first-child{border-top:0}
+  .rank span{flex:1;min-width:150px}
+  .rank em{background:#0d0d0d;color:#fff;border-radius:9999px}
+  .rank div:first-child em{background:#18E299;color:#0d0d0d}
+  a.kk{background:#FEE500;color:#191919;border-radius:9999px;padding:6px 14px;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap}
+  a.kk:hover{filter:brightness(.96)}
+  .copy{border-radius:9999px;border-color:#0fa76e;color:#0fa76e;background:#d4fae8}
+  .note{border-radius:16px}
+  .hide{display:none!important}
+  #empty{display:none;color:#888;padding:20px 0}
+  .top{position:fixed;right:18px;bottom:18px;width:44px;height:44px;border-radius:9999px;background:#0d0d0d;color:#fff;border:0;font-size:18px;cursor:pointer;opacity:0;pointer-events:none;transition:.2s;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .top.show{opacity:1;pointer-events:auto}
+  footer{border-top:1px solid rgba(0,0,0,.05);padding-top:20px}
+  @media(max-width:900px){
+    .layout{display:block;padding:0}
+    nav.toc{position:sticky;top:0;z-index:5;max-height:none;padding:10px 16px;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(0,0,0,.05);display:flex;gap:6px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+    nav.toc::-webkit-scrollbar{display:none}
+    nav.toc b{display:none}
+    nav.toc a{border:1px solid rgba(0,0,0,.08);border-radius:9999px;padding:6px 14px;flex:none}
+    .wrap{padding:4px 18px 64px}
+    .hero .in{padding:40px 18px 28px}
+    h1{font-size:30px}
+    .lead{font-size:16px}
+  }
+
   footer{color:var(--sub);font-size:13px;margin-top:40px;text-align:center}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>🐣 하이크롤 수강생 안내</h1>
+<header class="hero"><div class="in">
+  <span class="pill">HICRAWL · 수강생 전용</span>
+  <h1>하이크롤 수강생 안내</h1>
   <p class="lead">결제 후 처음 할 일부터 사업자 준비, 프로그램 설치, 매일 주문 처리까지 이 페이지 하나로 볼 수 있습니다.</p>
+  <div class="cta">
+    <a class="btn dark" href="#start-sec">처음이면 여기부터 →</a>
+    <a class="btn ghost" href="https://open.kakao.com/o/gGcwAW7h" target="_blank">💬 단톡방</a>
+    <a class="btn ghost" href="https://drive.google.com/drive/folders/12X6Jm7R5PtWiYAG0pJn6788bK6kJZ5Xf" target="_blank">🎬 자료 폴더</a>
+  </div>
+  <div class="search"><input id="q" type="search" placeholder="검색: 장부, 사업자, 환율, 에이셉…" autocomplete="off"></div>
+</div></header>
+<div class="layout">
+<nav class="toc" id="toc"><b>목차</b><a href="#start-sec">✅ 시작하기</a><a href="#links">📦 바로가기</a><a href="#videos">🎬 강의 영상</a><a href="#biz">🏢 사업자·입점</a><a href="#setup">🛠 처음 1번만</a><a href="#daily">📅 매일 순서</a><a href="#rules">⚠ 꼭 지키기</a><a href="#faq">❓ 자주 묻는 것</a></nav>
+<div class="wrap">
+<div id="empty">검색 결과가 없습니다. 단톡방에 물어보세요.</div>
 
-  <h2>✅ 결제 후 바로 할 것</h2>
-  <div class="bar"><i id="pbar"></i></div>
+  <h2 id="start-sec">✅ 결제 후 바로 할 것</h2>
+  <div class="bar"><i id="pbar"></i></div><div class="prog"><span>진행률</span><span id="ptxt">0 / 0</span></div>
   <ul class="chk" id="start">
     <li><input type="checkbox" data-k="gmail"><div><b>구글 계정(gmail) 주소 보내기</b><small>[김대영]에게 보내면 그 계정으로 수강생 자료 폴더 권한을 열어드립니다. 권한이 열린 계정으로만 강의영상·PPT·장부가 열립니다.</small></div></li>
     <li><input type="checkbox" data-k="kakao"><div><b>소싱 프로그램 단톡방 입장</b><small><a href="https://open.kakao.com/o/gGcwAW7h" target="_blank">단톡방 바로가기</a> · 하이크롤 다운로드와 공지가 올라옵니다</small></div></li>
@@ -71,7 +142,7 @@
   </ul>
   <div class="note">권한이 열린 계정으로만 열리기 때문에 링크를 다른 사람에게 넘겨도 열리지 않습니다. 체크 표시는 이 기기에만 저장됩니다.</div>
 
-  <h2>📦 필요한 것</h2>
+  <h2 id="links">📦 필요한 것</h2>
   <div class="grid">
     <a class="card" href="https://github.com/S2kimchimanS2/hicrawl-release/releases/latest" target="_blank"><div class="ic">💻</div><b>하이크롤 프로그램</b><span>최신 버전 다운로드</span></a>
     <a class="card" href="https://drive.google.com/drive/folders/12X6Jm7R5PtWiYAG0pJn6788bK6kJZ5Xf" target="_blank"><div class="ic">📊</div><b>강의영상 · 2027 장부</b><span>허용받은 구글 계정만 열립니다</span></a>
@@ -112,12 +183,12 @@
     <p>처음부터 많이 투자하기 부담스러우면 15개로 시작해도 문제없습니다. 본인 상황에 맞게 정하면 됩니다. [김대영] 지금 새로 시작한다면 30~50개 정도 낼 것 같습니다.</p>
   </details>
   <div class="box"><b>🏠 최저가 비상주 사무실 추천</b>
-    <p style="color:var(--sub);font-size:14px">선정 기준은 가격입니다. 김대영에게 소개받고 왔다고 하면 혜택을 받을 수 있습니다. 더 저렴한 곳이 있으면 그곳을 써도 문제없습니다.</p>
+    <p style="color:var(--sub);font-size:14px">선정 기준은 가격입니다. 상담할 때 <b style="display:inline">「김대영에게 소개받고 왔다」</b>고 하면 혜택을 받을 수 있습니다. 더 저렴한 곳이 있으면 그곳을 써도 문제없습니다.</p>
     <div class="rank">
-      <div><em>1순위</em><span><b style="display:inline">마인오피스</b> · 사업자가 가장 잘 나옵니다</span></div>
-      <div><em>2순위</em><span>스페이스엑스키</span></div>
-      <div><em>3순위</em><span>코워크시티 (아직 제휴 전)</span></div>
-      <div><em>4순위</em><span>씨워크</span></div>
+      <div><em>1순위</em><span><b style="display:inline">마인오피스</b> · 사업자가 가장 잘 나옵니다</span><a class="kk" href="https://pf.kakao.com/_feYeb/chat" target="_blank">💬 카톡 상담</a></div>
+      <div><em>2순위</em><span>스페이스엑스키</span><a class="kk" href="https://pf.kakao.com/_ayiDxj/chat" target="_blank">💬 카톡 상담</a></div>
+      <div><em>3순위</em><span>코워크시티 (아직 제휴 전)</span><a class="kk" href="https://pf.kakao.com/_iRVkb/chat" target="_blank">💬 카톡 상담</a></div>
+      <div><em>4순위</em><span>씨워크</span><a class="kk" href="https://pf.kakao.com/_xeTgdxj/chat" target="_blank">💬 카톡 상담</a></div>
     </div>
   </div>
   <div class="box"><b>📧 입점용 이메일 규칙</b>
@@ -129,7 +200,7 @@
     <p style="color:var(--sub);font-size:14px">가장 저렴하면서 카톡 CS가 정밀하고 세세합니다. 조금 더 싼 곳이 있을 수는 있지만 이 가격대에서 이 정도 CS는 없어서 1년 반 넘게 쓰고 있습니다.</p>
   </div>
 
-  <h2>🛠 처음 1번만</h2>
+  <h2 id="setup">🛠 처음 1번만</h2>
   <ol class="steps">
     <li><b>프로그램 설치 후 로그인</b><small>위 💻 카드에서 받은 HiCrawl.exe 실행</small></li>
     <li><b>열람 권한 받기</b><small>[김대영]에게 사용할 구글 계정(gmail) 주소를 보내면 그 계정으로 수강생 자료 폴더 권한을 열어드립니다</small></li>
@@ -139,7 +210,7 @@
     <li><b>샵마인 별칭 정리</b><small>쇼핑몰계정 별칭을 <code>사업자명_쿠팡</code>처럼 저장. 쇼핑몰 이름은 시트가 알아서 뺍니다</small></li>
   </ol>
 
-  <h2>📅 매일 하는 순서</h2>
+  <h2 id="daily">📅 매일 하는 순서</h2>
   <ol class="steps">
     <li><b>주문 넣기</b><small>샵마인 → 다중사업자2027 양식으로 다운 → 장부 <b style="display:inline">신규주문</b> 맨 아래에 A~AA 붙여넣기</small></li>
     <li><b>주문서 등록</b><small>신규주문 B열(고유번호) → 주문서 B열에 붙여넣기. 나머지는 자동</small></li>
@@ -150,7 +221,7 @@
     <li><b>마무리</b><small>주문서 N·O·P·R 입력 → S 체크하면 "한국출고"로 끝</small></li>
   </ol>
 
-  <h2>⚠ 꼭 지키기</h2>
+  <h2 id="rules">⚠ 꼭 지키기</h2>
   <div class="note">
     <ul>
       <li>배대지양식 AV가 <b>⚠ 빠짐</b>이면 신청하지 않습니다. 빠진 칸부터 채웁니다.</li>
@@ -160,7 +231,7 @@
     </ul>
   </div>
 
-  <h2>❓ 자주 묻는 것</h2>
+  <h2 id="faq">❓ 자주 묻는 것</h2>
   <details><summary>강의영상·장부가 안 열립니다</summary><p>권한을 열어드린 구글 계정으로 로그인했는지 확인합니다. 크롬에 여러 계정이 로그인돼 있으면 다른 계정으로 열릴 수 있습니다. 시크릿 창에서 해당 계정으로만 로그인해 열어봅니다.</p></details>
   <details><summary>하이크롤은 어디서 받나요?</summary><p>위 💻 카드(최신 버전)나 소싱 프로그램 단톡방에서 받을 수 있습니다.</p></details>
   <details><summary>환율이 안 나옵니다</summary><p>장부 환율 탭에 매일 자동으로 들어옵니다. 사본을 막 만든 경우 몇 분 뒤 다시 확인합니다.</p></details>
@@ -169,13 +240,35 @@
 
   <footer>하이크롤 · 문의는 강사 카톡으로</footer>
 </div>
+</div>
+<button class="top" id="top" aria-label="맨 위로">↑</button>
 <script>
 (function(){var K='hicrawl-guide-chk';var st={};try{st=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
 var bs=document.querySelectorAll('.chk input');
-function upd(){var d=0;bs.forEach(function(b){var on=!!st[b.dataset.k];b.checked=on;b.closest('li').classList[on?'add':'remove']('done');if(on)d++});document.getElementById('pbar').style.width=(bs.length?d*100/bs.length:0)+'%'}
+function upd(){var d=0;bs.forEach(function(b){var on=!!st[b.dataset.k];b.checked=on;b.closest('li').classList[on?'add':'remove']('done');if(on)d++});document.getElementById('pbar').style.width=(bs.length?d*100/bs.length:0)+'%';document.getElementById('ptxt').textContent=d+' / '+bs.length+' 완료'}
 bs.forEach(function(b){b.addEventListener('change',function(){st[b.dataset.k]=b.checked;try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}upd()})});
 document.querySelectorAll('.copy').forEach(function(c){c.addEventListener('click',function(){navigator.clipboard&&navigator.clipboard.writeText(c.dataset.copy).then(function(){c.textContent='복사됨'})})});
 upd()})();
+
+(function(){
+var secs=[].slice.call(document.querySelectorAll('.wrap h2[id]'));
+var links=[].slice.call(document.querySelectorAll('#toc a'));
+function spy(){var y=window.scrollY+90,cur=secs[0];secs.forEach(function(h){if(h.offsetTop<=y)cur=h});
+ links.forEach(function(a){var on=a.getAttribute('href')==='#'+cur.id;a.classList.toggle('on',on);if(on&&window.innerWidth<=900&&a.scrollIntoView){var t=document.getElementById('toc');t.scrollLeft=a.offsetLeft-t.clientWidth/2+a.clientWidth/2}});
+ document.getElementById('top').classList.toggle('show',window.scrollY>600)}
+window.addEventListener('scroll',spy,{passive:true});spy();
+document.getElementById('top').onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};
+// search: filter blocks within sections
+var wrap=document.querySelector('.wrap');var groups=[],g=null;
+[].slice.call(wrap.children).forEach(function(el){if(el.id==='empty'||el.tagName==='FOOTER')return;if(el.tagName==='H2'){g={h:el,items:[]};groups.push(g)}else if(g)g.items.push(el)});
+function units(el){if(el.matches('ul,ol,.grid,.vlist,.rank'))return [].slice.call(el.children);return [el]}
+document.getElementById('q').addEventListener('input',function(){var q=this.value.trim().toLowerCase(),any=false;
+ groups.forEach(function(G){var hit=!q||G.h.textContent.toLowerCase().indexOf(q)>=0,sh=false;
+  G.items.forEach(function(el){var us=units(el),vis=false;us.forEach(function(u){var m=hit||u.textContent.toLowerCase().indexOf(q)>=0;u.classList.toggle('hide',!m);if(m)vis=true;if(m&&q&&u.tagName==='DETAILS')u.open=true});el.classList.toggle('hide',!vis);if(vis)sh=true});
+  G.h.classList.toggle('hide',!(hit||sh));if(hit||sh)any=true});
+ document.getElementById('empty').style.display=any?'none':'block';
+ if(q){var f=groups.filter(function(G){return !G.h.classList.contains('hide')})[0];if(f)window.scrollTo({top:document.querySelector('.layout').offsetTop-10})}});
+})();
 </script>
 </body>
 </html>
