@@ -37,19 +37,49 @@
   a.v .n.sp{background:#fff0e0;color:#c2410c}
   a.v b{display:block}
   a.v span{color:var(--sub);font-size:14px}
+  .chk{list-style:none;margin:0;padding:0}
+  .chk li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start}
+  .chk input{width:20px;height:20px;margin-top:3px;accent-color:var(--acc);flex:none}
+  .chk li.done{opacity:.55}
+  .chk li.done b{text-decoration:line-through}
+  .chk small{display:block;color:var(--sub);font-size:14px}
+  .bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:4px 0 12px}
+  .bar i{display:block;height:100%;background:var(--acc);width:0;transition:.3s}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px}
+  .box p{margin:6px 0}
+  .rank{display:grid;gap:6px;margin:8px 0}
+  .rank div{display:flex;gap:10px;align-items:center}
+  .rank em{font-style:normal;min-width:44px;text-align:center;border-radius:8px;background:var(--acc-bg);color:var(--acc);font-weight:700;font-size:13px;padding:2px 0}
+  .copy{border:1px solid var(--acc);background:var(--acc-bg);color:var(--acc);border-radius:8px;padding:2px 10px;font-weight:700;cursor:pointer;font-size:14px}
   footer{color:var(--sub);font-size:13px;margin-top:40px;text-align:center}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>🐣 하이크롤 수강생 안내</h1>
-  <p class="lead">이 페이지 하나로 프로그램 설치부터 매일 주문 처리까지 할 수 있습니다.</p>
+  <p class="lead">결제 후 처음 할 일부터 사업자 준비, 프로그램 설치, 매일 주문 처리까지 이 페이지 하나로 볼 수 있습니다.</p>
+
+  <h2>✅ 결제 후 바로 할 것</h2>
+  <div class="bar"><i id="pbar"></i></div>
+  <ul class="chk" id="start">
+    <li><input type="checkbox" data-k="gmail"><div><b>구글 계정(gmail) 주소 보내기</b><small>[김대영]에게 보내면 그 계정으로 수강생 자료 폴더 권한을 열어드립니다. 권한이 열린 계정으로만 강의영상·PPT·장부가 열립니다.</small></div></li>
+    <li><input type="checkbox" data-k="kakao"><div><b>소싱 프로그램 단톡방 입장</b><small><a href="https://open.kakao.com/o/gGcwAW7h" target="_blank">단톡방 바로가기</a> · 하이크롤 다운로드와 공지가 올라옵니다</small></div></li>
+    <li><input type="checkbox" data-k="ot"><div><b>OT 영상 보기</b><small>권한이 열리면 아래 🎬 강의 영상 1번부터 봅니다</small></div></li>
+    <li><input type="checkbox" data-k="biz"><div><b>사업자 준비 시작</b><small>사업자 내는 데 보통 1~2달 걸립니다. 가장 오래 걸리니 제일 먼저 시작합니다. 아래 🏢 참고</small></div></li>
+    <li><input type="checkbox" data-k="asap"><div><b>배송대행지 에이셉 가입</b><small>추천인 코드 <b style="display:inline">oqpqpo4</b> 입력 시 svip 자동 등업</small></div></li>
+    <li><input type="checkbox" data-k="ledger"><div><b>장부 사본 만들기</b><small>아래 🛠 처음 1번만 3번</small></div></li>
+  </ul>
+  <div class="note">권한이 열린 계정으로만 열리기 때문에 링크를 다른 사람에게 넘겨도 열리지 않습니다. 체크 표시는 이 기기에만 저장됩니다.</div>
 
   <h2>📦 필요한 것</h2>
   <div class="grid">
     <a class="card" href="https://github.com/S2kimchimanS2/hicrawl-release/releases/latest" target="_blank"><div class="ic">💻</div><b>하이크롤 프로그램</b><span>최신 버전 다운로드</span></a>
     <a class="card" href="https://drive.google.com/drive/folders/12X6Jm7R5PtWiYAG0pJn6788bK6kJZ5Xf" target="_blank"><div class="ic">📊</div><b>강의영상 · 2027 장부</b><span>허용받은 구글 계정만 열립니다</span></a>
     <a class="card" href="다중사업자_2027통관.json" download><div class="ic">🧾</div><b>샵마인 엑셀양식</b><span>다중사업자_2027통관.json</span></a>
+    <a class="card" href="https://docs.google.com/spreadsheets/d/1F-0vo6_OD5jGGNgd7jx8bWMe-bW_5zLinGeJ7B8mXI8/copy" target="_blank"><div class="ic">📗</div><b>내 장부 만들기</b><span>누르면 [사본 만들기]가 뜹니다</span></a>
+    <a class="card" href="https://open.kakao.com/o/gGcwAW7h" target="_blank"><div class="ic">💬</div><b>소싱 프로그램 단톡방</b><span>다운로드·공지</span></a>
+    <a class="card" href="https://asap-china.com/" target="_blank"><div class="ic">🚚</div><b>배송대행지 에이셉</b><span>추천인 코드 oqpqpo4 → svip</span></a>
+    <a class="card" href="#biz"><div class="ic">🏢</div><b>사업자·입점 준비</b><span>사업자 15개 이상 · 비상주 추천</span></a>
     <a class="card" href="https://app.notion.com/p/221544a6a1e5801e989fd3c6621dc708" target="_blank"><div class="ic">📒</div><b>노션 강의자료</b><span>강의 정리·자료 모음</span></a>
     <a class="card" href="#videos"><div class="ic">🎬</div><b>강의 영상</b><span>아래 순서대로 시청</span></a>
   </div>
@@ -68,15 +98,45 @@
     <a class="v" href="https://drive.google.com/drive/folders/1EA0w7Bwjzb-EVuV3zvUABMty0BH-1P2v" target="_blank"><div class="n sp">특2</div><div><b>2026.7 방향성</b><span>특별교육</span></div></a>
   </div>
 
+  <h2 id="biz">🏢 사업자·입점 준비</h2>
+  <ul class="chk" id="bizchk">
+    <li><input type="checkbox" data-k="phone"><div><b>CS용 휴대폰 1대</b><small>알뜰폰 추천</small></div></li>
+    <li><input type="checkbox" data-k="office"><div><b>비상주 사무실 계약</b><small>사업자 여러 개를 낼 경우 여러 곳을 한 번에 계약하면 빠르게 낼 수 있습니다</small></div></li>
+    <li><input type="checkbox" data-k="bizno"><div><b>사업자등록증 최소 15개 + 통신판매업신고</b><small>보통 1~2달 걸립니다</small></div></li>
+    <li><input type="checkbox" data-k="store"><div><b>사업자마다 쿠팡·스마트스토어 입점</b><small>이메일 규칙은 아래 📧 참고</small></div></li>
+    <li><input type="checkbox" data-k="customs"><div><b>사업자마다 전자상거래부호 신청</b><small>2027-01-01부터 판매용 통관에 필요합니다</small></div></li>
+  </ul>
+  <details><summary>사업자는 몇 개 내나요?</summary>
+    <p>최소 15개 이상 냅니다. 그 이상은 자유입니다. 30개를 내도 되고 40개를 내도 됩니다.</p>
+    <p>처음에 한 번에 내는 이유는 사업 도중에 추가로 입점하는 과정이 번거롭기 때문입니다. 원래는 추가 입점을 잘 받아주지 않아서 다른 방법을 거쳐야 합니다. 자세한 방법은 나중에 필요하면 그때 알려드리겠습니다.</p>
+    <p>처음부터 많이 투자하기 부담스러우면 15개로 시작해도 문제없습니다. 본인 상황에 맞게 정하면 됩니다. [김대영] 지금 새로 시작한다면 30~50개 정도 낼 것 같습니다.</p>
+  </details>
+  <div class="box"><b>🏠 최저가 비상주 사무실 추천</b>
+    <p style="color:var(--sub);font-size:14px">선정 기준은 가격입니다. 김대영에게 소개받고 왔다고 하면 혜택을 받을 수 있습니다. 더 저렴한 곳이 있으면 그곳을 써도 문제없습니다.</p>
+    <div class="rank">
+      <div><em>1순위</em><span><b style="display:inline">마인오피스</b> · 사업자가 가장 잘 나옵니다</span></div>
+      <div><em>2순위</em><span>스페이스엑스키</span></div>
+      <div><em>3순위</em><span>코워크시티 (아직 제휴 전)</span></div>
+      <div><em>4순위</em><span>씨워크</span></div>
+    </div>
+  </div>
+  <div class="box"><b>📧 입점용 이메일 규칙</b>
+    <p>입점할 때 이메일이 여러 개 필요해서 <a href="https://m.kuku.lu/ko.php" target="_blank">일회용 이메일</a>을 씁니다.</p>
+    <p>⚠ 일회용 메일은 30일쯤 지나면 내용이 사라집니다. <b style="display:inline">스마트스토어 입점용으로만</b> 쓰고, <b style="display:inline">쿠팡과 받는 이메일은 무조건 gmail</b>로 통합합니다. 지재권 소명메일 같은 중요한 메일을 확인해야 하기 때문입니다.</p>
+  </div>
+  <div class="box"><b>🚚 배송대행지: 에이셉</b>
+    <p><a href="https://asap-china.com/" target="_blank">asap-china.com</a> · 추천인 코드 <b style="display:inline">oqpqpo4</b> <button class="copy" data-copy="oqpqpo4">복사</button> → svip 자동 등업</p>
+    <p style="color:var(--sub);font-size:14px">가장 저렴하면서 카톡 CS가 정밀하고 세세합니다. 조금 더 싼 곳이 있을 수는 있지만 이 가격대에서 이 정도 CS는 없어서 1년 반 넘게 쓰고 있습니다.</p>
+  </div>
+
   <h2>🛠 처음 1번만</h2>
   <ol class="steps">
     <li><b>프로그램 설치 후 로그인</b><small>위 💻 카드에서 받은 HiCrawl.exe 실행</small></li>
-    <li><b>열람 권한 받기</b><small>[김대영] 제 이메일(oqpqpo312@gmail.com)로 사용할 구글 계정 이메일을 보내면 제가 허용합니다</small></li>
-    <li><b>장부 사본 만들기</b><small>📊 폴더 → "2027 에이셉 장부시트" → [파일] → [사본 만들기]</small></li>
-    <li><b>프로그램에 장부 연결</b><small>하이크롤 → 설정 → 장부 시트 주소 넣고 [연결 확인] → 나오는 이메일을 시트 [공유]에 편집자로 추가</small></li>
+    <li><b>열람 권한 받기</b><small>[김대영]에게 사용할 구글 계정(gmail) 주소를 보내면 그 계정으로 수강생 자료 폴더 권한을 열어드립니다</small></li>
+    <li><b>장부 사본 만들기</b><small><a href="https://docs.google.com/spreadsheets/d/1F-0vo6_OD5jGGNgd7jx8bWMe-bW_5zLinGeJ7B8mXI8/copy" target="_blank">장부 링크</a>를 누르면 [사본 만들기]가 뜹니다. 만들어진 사본이 본인 장부입니다</small></li>
+    <li><b>프로그램에 장부 연결</b><small>하이크롤 설정 → 📗 지금 쓰는 장부에 사본 링크를 넣습니다. 화면에 나오는 공유 설정을 한 번 해두면 타오바오 운송장·주문금액이 장부에 자동으로 들어갑니다</small></li>
     <li><b>샵마인 양식 등록</b><small>샵마인 → 엑셀양식 → 🧾 json 불러오기 (양식 이름: 다중사업자2027)</small></li>
     <li><b>샵마인 별칭 정리</b><small>쇼핑몰계정 별칭을 <code>사업자명_쿠팡</code>처럼 저장. 쇼핑몰 이름은 시트가 알아서 뺍니다</small></li>
-    <li><b>전자상거래부호 신청</b><small>2027-01-01부터 판매용 통관에 필요. 사업자마다 1번</small></li>
   </ol>
 
   <h2>📅 매일 하는 순서</h2>
@@ -101,11 +161,21 @@
   </div>
 
   <h2>❓ 자주 묻는 것</h2>
+  <details><summary>강의영상·장부가 안 열립니다</summary><p>권한을 열어드린 구글 계정으로 로그인했는지 확인합니다. 크롬에 여러 계정이 로그인돼 있으면 다른 계정으로 열릴 수 있습니다. 시크릿 창에서 해당 계정으로만 로그인해 열어봅니다.</p></details>
+  <details><summary>하이크롤은 어디서 받나요?</summary><p>위 💻 카드(최신 버전)나 소싱 프로그램 단톡방에서 받을 수 있습니다.</p></details>
   <details><summary>환율이 안 나옵니다</summary><p>장부 환율 탭에 매일 자동으로 들어옵니다. 사본을 막 만든 경우 몇 분 뒤 다시 확인합니다.</p></details>
   <details><summary>판매처나 순익이 #VALUE! 로 나옵니다</summary><p>신규주문 V열(플랫폼)이 비어 있는지 확인합니다. 샵마인 양식이 다중사업자2027인지 확인합니다.</p></details>
   <details><summary>에이셉 [주문/통관정보] 저장이 안 됩니다</summary><p>구매형태를 선택해야 저장됩니다. 주문완료일시는 2026-12-28 09:30:00 형식입니다.</p></details>
 
   <footer>하이크롤 · 문의는 강사 카톡으로</footer>
 </div>
+<script>
+(function(){var K='hicrawl-guide-chk';var st={};try{st=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+var bs=document.querySelectorAll('.chk input');
+function upd(){var d=0;bs.forEach(function(b){var on=!!st[b.dataset.k];b.checked=on;b.closest('li').classList[on?'add':'remove']('done');if(on)d++});document.getElementById('pbar').style.width=(bs.length?d*100/bs.length:0)+'%'}
+bs.forEach(function(b){b.addEventListener('change',function(){st[b.dataset.k]=b.checked;try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}upd()})});
+document.querySelectorAll('.copy').forEach(function(c){c.addEventListener('click',function(){navigator.clipboard&&navigator.clipboard.writeText(c.dataset.copy).then(function(){c.textContent='복사됨'})})});
+upd()})();
+</script>
 </body>
 </html>
