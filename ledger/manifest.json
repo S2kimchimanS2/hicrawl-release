@@ -1,5 +1,8 @@
 {
-  "version": 2,
+  "version": 4,
+  "column_moves": [
+    {"tab": "배대지양식", "from": "AO", "to": "AW", "header": "보험가입", "expect_prefix": "={\"\";IFERROR(FILTER('주문서'!B2:B"}
+  ],
   "targets": [
     {"tab": "주문서", "cell": "AP1", "kind": "header", "value": "인증번호"},
     {"tab": "주문서", "cell": "AQ1", "kind": "header", "value": "주문번호"},
@@ -9,7 +12,7 @@
     {"tab": "주문서", "cell": "AU1", "kind": "header", "value": "플랫폼명"},
     {"tab": "주문서", "cell": "AV1", "kind": "header", "value": "통관부호확인"},
     {"tab": "주문서", "cell": "AW1", "kind": "header", "value": "2027필수체크"},
-    {"tab": "배대지양식", "cell": "J1", "kind": "formula", "value": "={\"구매형태\";ARRAYFORMULA(IF(AO2:AO=\"\",,2))}", "expect_old": ["통관조회번호"]},
-    {"tab": "배대지양식", "cell": "AP1", "kind": "formula", "value": "={\"일회용 인증번호\",\"주문번호\",\"주문완료일시\",\"판매업체명\",\"상품판매URL\",\"플랫폼명\",\"2027 필수체크\";ARRAYFORMULA(IFERROR(VLOOKUP(AO2:AO,{'주문서'!B:B,'주문서'!AP:AP,'주문서'!AQ:AQ,IF('주문서'!AR:AR=\"\",\"\",IF(ISNUMBER('주문서'!AR:AR),TEXT('주문서'!AR:AR,\"yyyymmddhhmmss\"),REGEXREPLACE(TO_TEXT('주문서'!AR:AR),\"[^0-9]\",\"\"))),'주문서'!AU:AU,'주문서'!AS:AS,'주문서'!AT:AT,'주문서'!AW:AW},{2,3,4,5,6,7,8},FALSE),\"\"))}", "expect_old": ["={\"일회용 인증번호\",\"주문번호\",\"주문완료일시\",\"판매업체명\",\"상품판매URL\",\"플랫폼명\",\"2027 필수체크\";ARRAYFORMULA(IFERROR(VLOOKUP(AO2:AO,{'주문서'!B:B,'주문서'!AP:AP,'주문서'!AQ:AQ,'주문서'!AR:AR,'주문서'!AU:AU,'주문서'!AS:AS,'주문서'!AT:AT,'주문서'!AW:AW},{2,3,4,5,6,7,8},FALSE),\"\"))}"]}
+    {"tab": "배대지양식", "cell": "J1", "kind": "formula", "value": "={\"구매형태\";ARRAYFORMULA(IF(AW2:AW=\"\",,2))}", "expect_old": ["통관조회번호"]},
+    {"tab": "배대지양식", "cell": "AP1", "kind": "formula", "value": "={\"일회용 인증번호\",\"주문번호\",\"주문완료일시\",\"판매업체명\",\"상품판매URL\",\"플랫폼명\",\"2027 필수체크\";ARRAYFORMULA(IFERROR(VLOOKUP(AW2:AW,{'주문서'!B:B,'주문서'!AP:AP,'주문서'!AQ:AQ,IF('주문서'!AR:AR=\"\",\"\",IF(ISNUMBER('주문서'!AR:AR),TEXT('주문서'!AR:AR,\"yyyymmddhhmmss\"),REGEXREPLACE(TO_TEXT('주문서'!AR:AR),\"[^0-9]\",\"\"))),'주문서'!AU:AU,'주문서'!AS:AS,'주문서'!AT:AT,'주문서'!AW:AW},{2,3,4,5,6,7,8},FALSE),\"\"))}", "expect_old": ["={\"일회용 인증번호\",\"주문번호\",\"주문완료일시\",\"판매업체명\",\"상품판매URL\",\"플랫폼명\",\"2027 필수체크\";ARRAYFORMULA(IFERROR(VLOOKUP(AO2:AO,{'주문서'!B:B,'주문서'!AP:AP,'주문서'!AQ:AQ,'주문서'!AR:AR,'주문서'!AU:AU,'주문서'!AS:AS,'주문서'!AT:AT,'주문서'!AW:AW},{2,3,4,5,6,7,8},FALSE),\"\"))}"]}
   ]
 }

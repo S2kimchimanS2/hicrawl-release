@@ -216,8 +216,7 @@
     <li><b>주문서 등록</b><small>신규주문 B열(고유번호) → 주문서 B열에 붙여넣기. 나머지는 자동</small></li>
     <li><b>타오바오 주문<span class="tag hand">✍ 손으로</span></b><small>주문서 U열에 타오바오 주문번호만 입력</small></li>
     <li><b>금액·운송장 자동 입력<span class="tag">자동</span></b><small>타오바오 주문내역 다운로드 → 하이크롤 [타오바오 매칭] → [시트에 넣기]</small></li>
-    <li><b>에이셉 엑셀 대량등록 ①</b><small>장부 배대지양식 <b style="display:inline">A~AN</b> 복사 → 에이셉 엑셀(set_ship_order_new3) B3에 붙여넣기. 구매형태(K열)는 장부가 2(구매대행)로 자동으로 넣습니다.</small></li>
-    <li><b>에이셉 엑셀 대량등록 ②</b><small>장부 배대지양식 <b style="display:inline">AP~AT</b> 복사 → 같은 에이셉 엑셀 <b style="display:inline">AQ3</b>에 붙여넣기 → 대량등록. 인증번호·주문번호·주문완료일시·판매업체명·상품판매URL이 한 번에 들어갑니다.</small></li>
+    <li><b>에이셉 엑셀 대량등록</b><small>장부 배대지양식 <b style="display:inline">A~AT</b> 복사 → 에이셉 엑셀(set_ship_order_new3) B3에 한 번 붙여넣기 → 대량등록. 구매형태(2, 구매대행)·인증번호·주문번호·주문완료일시·판매업체명·상품판매URL까지 한 번에 들어갑니다.</small></li>
     <li><b>마무리</b><small>주문서 N·O·P·R 입력 → S 체크하면 "한국출고"로 끝</small></li>
   </ol>
 
@@ -236,7 +235,7 @@
   <details><summary>하이크롤은 어디서 받나요?</summary><p>위 💻 카드(최신 버전)나 소싱 프로그램 단톡방에서 받을 수 있습니다.</p></details>
   <details><summary>환율이 안 나옵니다</summary><p>장부 환율 탭에 매일 자동으로 들어옵니다. 사본을 막 만든 경우 몇 분 뒤 다시 확인합니다.</p></details>
   <details><summary>판매처나 순익이 #VALUE! 로 나옵니다</summary><p>신규주문 V열(플랫폼)이 비어 있는지 확인합니다. 샵마인 양식이 다중사업자2027인지 확인합니다.</p></details>
-  <details><summary>에이셉 대량등록에서 오류가 납니다</summary><p>에이셉 새 양식은 구매형태(K열)가 필수이고, 주문완료일시는 20270101123030 처럼 14자리 숫자입니다. 장부를 최신으로 업그레이드하면 두 가지 모두 자동으로 맞춰집니다. AP~AT는 B3가 아니라 AQ3에 붙여넣습니다.</p></details>
+  <details><summary>에이셉 대량등록에서 오류가 납니다</summary><p>에이셉 새 양식은 구매형태(K열)가 필수이고, 주문완료일시는 20270101123030 처럼 14자리 숫자입니다. 장부를 최신으로 업그레이드하면 두 가지 모두 자동으로 맞춰집니다. 배대지양식 AO열 제목이 "보험가입"이 아니면 [장부 업그레이드]를 먼저 진행합니다.</p></details>
 
   <footer>하이크롤 · 문의는 강사 카톡으로</footer>
 </div>
